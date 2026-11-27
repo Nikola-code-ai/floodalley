@@ -107,8 +107,15 @@ Products confirmed present and relevant to us: `PrecipRate_00.00`,
 | License | **CC BY 4.0** — requires attribution to dynamical.org + NOAA in README and model card |
 
 Verified the bucket lists publicly. Covers Memorial Day 2015 and the Oct 2015 events
-(dataset starts 2014); for sub-hourly radar during replay events we pull the specific
+(dataset starts 2014-11); for sub-hourly radar during replay events we pull the specific
 days' GRIB2 from `noaa-mrms-pds` where retained, else NEXRAD Level II (4).
+
+**M2 implementation notes (verified live):** access resolves through the dynamical.org
+STAC catalog (`stac.dynamical.org/catalog.json` → collection → `icechunk-https` asset →
+`icechunk.Repository.open(icechunk.http_storage(href))`). Variable is
+`precipitation_surface` in **kg m-2 s-1** (mm/s averaged over the hour — multiply by
+3600 for mm); longitudes are -180..180 (unlike the GRIB2 products' 0–360). One AOI
+month reads in ~10 s. Attribution used: "NOAA MRMS from dynamical.org" (CC BY 4.0).
 
 ---
 

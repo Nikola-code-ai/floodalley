@@ -1,18 +1,30 @@
 """floodalley CLI — the front door for all repeatable operations.
 
-Grows with the project: `backfill` (M2), `train` (M4/M5), `evaluate` (M4).
+Still to come: `train` (M4/M5), `evaluate` (M4).
 """
 
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Annotated
 
 import typer
 
 from floodalley import DISCLAIMER, __version__
-from floodalley.common.config import load_aoi
+from floodalley.common.config import AoiConfig, Settings, load_aoi
+from floodalley.common.logging import setup_logging
 
 cli = typer.Typer(name="floodalley", no_args_is_help=True, help=f"floodalley — {DISCLAIMER}")
+ingest_app = typer.Typer(no_args_is_help=True, help="One-shot ingestion runs (CronJob targets).")
+backfill_app = typer.Typer(no_args_is_help=True, help="Resumable historical backfills.")
+cli.add_typer(ingest_app, name="ingest")
+cli.add_typer(backfill_app, name="backfill")
+
+
+def _ctx() -> tuple[Settings, AoiConfig]:
+    setup_logging()
+    settings = Settings()
+    return settings, load_aoi(settings.aoi_path)
 
 
 @cli.command()
@@ -32,6 +44,107 @@ def api(host: str = "127.0.0.1", port: int = 8010, reload: bool = True) -> None:
     import uvicorn
 
     uvicorn.run("floodalley.serving.app:app", host=host, port=port, reload=reload)
+
+
+@ingest_app.command("usgs")
+def ingest_usgs() -> None:
+    """Latest gauge readings -> Postgres (cadence: ~5 min)."""
+    from floodalley.ingest import usgs
+
+    settings, aoi = _ctx()
+    typer.echo(f"upserted {usgs.sync_latest(settings, aoi)} readings")
+
+
+@ingest_app.command("nws")
+def ingest_nws() -> None:
+    """Active NWS alerts for AOI counties -> Postgres (cadence: 1-2 min)."""
+    from floodalley.ingest import nws
+
+    settings, aoi = _ctx()
+    active, gone = nws.sync(settings, aoi)
+    typer.echo(f"{active} active AOI alerts, {gone} deactivated")
+
+
+@ingest_app.command("nwps")
+def ingest_nwps() -> None:
+    """NWPS flood categories + topology -> Postgres (cadence: daily)."""
+    from floodalley.ingest import nwps
+
+    settings, aoi = _ctx()
+    typer.echo(f"synced {nwps.sync(settings, aoi)} NWPS gauges")
+
+
+@ingest_app.command("mrms")
+def ingest_mrms(max_files: int = 12) -> None:
+    """New MRMS radar files -> raw zone (cadence: 2-10 min)."""
+    from floodalley.ingest import mrms
+
+    settings, aoi = _ctx()
+    typer.echo(f"processed {mrms.sync(settings, aoi, max_files=max_files)}")
+
+
+@ingest_app.command("all")
+def ingest_all() -> None:
+    """Run every ingest once (dev convenience)."""
+    from floodalley.ingest import mrms, nwps, nws, usgs
+
+    settings, aoi = _ctx()
+    typer.echo(f"usgs: {usgs.sync_latest(settings, aoi)} readings")
+    typer.echo(f"nws: {nws.sync(settings, aoi)}")
+    typer.echo(f"nwps: {nwps.sync(settings, aoi)} gauges")
+    typer.echo(f"mrms: {mrms.sync(settings, aoi)}")
+
+
+@backfill_app.command("gauges")
+def backfill_gauges(
+    site: Annotated[
+        list[str] | None, typer.Option(help="USGS site number(s); default = all AOI gauges")
+    ] = None,
+    start_year: Annotated[int | None, typer.Option(help="Override resume point")] = None,
+    end_year: Annotated[int | None, typer.Option(help="Default: current year")] = None,
+) -> None:
+    """Full-depth IV history -> raw zone. Resumable (watermark per site)."""
+    from floodalley.ingest import usgs
+
+    settings, aoi = _ctx()
+    totals = usgs.backfill(
+        settings, aoi, sites=site or None, start_year=start_year, end_year=end_year
+    )
+    for s, n in totals.items():
+        typer.echo(f"{s}: {n} rows")
+
+
+@backfill_app.command("mrms")
+def backfill_mrms(
+    start: Annotated[
+        str | None, typer.Option(help="YYYY-MM; default: resume from watermark")
+    ] = None,
+    end: Annotated[str | None, typer.Option(help="YYYY-MM; default: last complete month")] = None,
+) -> None:
+    """Hourly MRMS archive (dynamical.org, 2014-11 ->) -> raw zone. Resumable."""
+    from floodalley.ingest import mrms_history
+
+    settings, aoi = _ctx()
+    totals = mrms_history.backfill(settings, aoi, start=start, end=end)
+    for month, n in totals.items():
+        typer.echo(f"{month}: {n} wet cells")
+
+
+@cli.command()
+def freshness() -> None:
+    """Check every source's watermark against its expected cadence (exit 1 if stale)."""
+    from floodalley.ingest import freshness as fr
+
+    settings, _ = _ctx()
+    rows = fr.report(settings)
+    stale = False
+    for r in rows:
+        status = "OK   " if r.ok else "STALE"
+        age = f"{r.age.total_seconds() / 60:.0f} min" if r.age is not None else "never ran"
+        typer.echo(f"{status} {r.source}/{r.key:<12} age {age:>10} (allowed {r.allowed})")
+        stale = stale or not r.ok
+    if stale:
+        raise typer.Exit(code=1)
 
 
 def main() -> None:

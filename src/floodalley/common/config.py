@@ -60,3 +60,7 @@ class Settings(BaseSettings):
     curated_bucket: str = "curated"
     mlflow_tracking_uri: str = "http://localhost:5000"
     aoi_path: Path = Path("configs/aoi.yaml")
+
+    # polite identification on every outbound request (NWS requires it; USGS appreciates it)
+    user_agent: str = "floodalley-student-project (nikolamarkovic.idea@gmail.com)"
+    usgs_api_key: str | None = None  # free sign-up; raises USGS rate limits when set

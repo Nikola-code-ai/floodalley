@@ -3,6 +3,47 @@
 Short entries, added whenever a new concept enters the project: what it is, why we used
 it here, one pitfall. Newest on top.
 
+## Watermarks make ingestion idempotent — 2026-11-27
+**What:** each (source, key) stores the timestamp of the last data it fully processed
+(`ingest_watermarks` table). A run asks "what's newer than my watermark?", processes
+only that, then advances the mark.
+**Why here:** CronJobs get killed, overlap, and rerun. With watermarks + deterministic
+output paths (same input → same parquet path), any run can die anywhere and the next
+one heals it. This is the whole trick behind "exactly-once-ish" ingestion without a
+fancy framework.
+**Pitfall:** advance the watermark only past *complete* units (our gauge backfill never
+marks the current, still-growing year), or you'll permanently skip data.
+
+## Raw zone layout is an API — 2026-11-27
+**What:** `raw` bucket paths follow `source/dataset/partition=value/file.parquet`
+(e.g. `usgs/iv/site=08171000/year=2015/data.parquet`). Hive-style `key=value` partitions.
+**Why here:** Spark (M3) discovers these partitions automatically and prunes them —
+"May 2015 for one site" reads one file, not the lake. Choosing partitions = choosing
+your future query patterns: ours are per-site time ranges and per-month rain.
+**Pitfall:** tiny-file explosion. 2-min MRMS gets one file per timestep (fine, bounded),
+but gauges get one file per site-YEAR, not per reading. If a partition scheme produces
+millions of KB-sized files, object storage throughput dies.
+
+## GRIB2 vs cloud-optimized Zarr — 2026-11-27
+**What:** GRIB2 = compressed per-timestep weather-grid files; you must download a whole
+file to read one pixel. Zarr/Icechunk = the same array chunked in object storage; a
+reader fetches only the chunks covering its slice (our AOI = ~0.03% of CONUS).
+**Why here:** real-time MRMS only exists as GRIB2 (we download, crop, discard), while
+backfilling 12 years went through dynamical.org's Icechunk Zarr — May 2015 for the AOI
+took ~10 seconds instead of downloading ~720 CONUS files.
+**Pitfall:** GRIB2 uses 0–360 longitudes and descending latitudes; Zarr datasets often
+use -180..180 and either latitude order. Never assume — read the coordinates.
+
+## Units are part of the schema — 2026-11-27
+**What:** the dynamical MRMS variable is `kg m-2 s-1` (mm/s averaged over the hour),
+not mm. Our first backfill looked absurd (wettest hour "0.0 mm") until we read the
+attrs: ×3600 turned it into a perfectly sensible 57 mm/h storm.
+**Why here:** every raw-zone dataset now documents its units in `rawzone.py`, and the
+sanity check that caught this (does the Memorial-Day flood look like a flood?) is the
+template: always validate ingested data against a known real-world event.
+**Pitfall:** unit bugs don't crash; they train models on garbage. Cheap invariant
+checks against known events beat perfect-looking pipelines.
+
 ## Container images are a supply chain, not a given — 2026-11-27
 **What:** base images can vanish or rot: MinIO deleted its Docker Hub images in Sep 2026
 (we switched to Chainguard's build), and `postgis:16-3.4` sits on EOL Debian bullseye

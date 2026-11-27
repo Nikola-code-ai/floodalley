@@ -1,0 +1,462 @@
+{
+  "lid": "WMBT2",
+  "usgsId": "08171000",
+  "reachId": "1630223",
+  "name": "Blanco River at Wimberley",
+  "description": "",
+  "rfc": {
+    "abbreviation": "WGRFC",
+    "name": "West Gulf River Forecast Center"
+  },
+  "wfo": {
+    "abbreviation": "EWX",
+    "name": "New Braunfels"
+  },
+  "state": {
+    "abbreviation": "TX",
+    "name": "Texas"
+  },
+  "county": "Hays",
+  "timeZone": "CST6CDT",
+  "latitude": 29.994166666667,
+  "longitude": -98.088611111111,
+  "pedts": {
+    "observed": "HGIRG",
+    "forecast": "HGIFF"
+  },
+  "status": {
+    "observed": {
+      "primary": 3.58,
+      "primaryUnit": "ft",
+      "secondary": 0.007,
+      "secondaryUnit": "kcfs",
+      "floodCategory": "no_flooding",
+      "validTime": "2026-11-27T20:30:00Z"
+    },
+    "forecast": {
+      "primary": 3.6,
+      "primaryUnit": "ft",
+      "secondary": 0.008,
+      "secondaryUnit": "kcfs",
+      "floodCategory": "no_flooding",
+      "validTime": "2026-11-27T21:00:00Z"
+    }
+  },
+  "flood": {
+    "stageUnits": "ft",
+    "flowUnits": "cfs",
+    "categories": {
+      "major": {
+        "stage": 26,
+        "flow": 67437
+      },
+      "moderate": {
+        "stage": 17,
+        "flow": 22762
+      },
+      "minor": {
+        "stage": 13,
+        "flow": 12269
+      },
+      "action": {
+        "stage": 10,
+        "flow": 6247
+      }
+    },
+    "lro": {
+      "minorCS": "< 0.05",
+      "moderateCS": "< 0.05",
+      "majorCS": "< 0.05",
+      "producedTime": "2026-10-28T17:12:09Z",
+      "interval": "NDJ"
+    },
+    "crests": {
+      "historic": [
+        {
+          "occurredTime": "2015-05-24T00:00:00Z",
+          "stage": 44.9,
+          "flow": 175000,
+          "preliminary": "R",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "1929-05-28T00:00:00Z",
+          "stage": 33.3,
+          "flow": 113000,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "2001-11-16T01:15:00Z",
+          "stage": 28.89,
+          "flow": 0,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "1998-10-17T14:15:00Z",
+          "stage": 28.5,
+          "flow": 116000,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "2013-10-31T09:00:00Z",
+          "stage": 26.75,
+          "flow": 75800,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "2015-10-30T15:15:00Z",
+          "stage": 26.54,
+          "flow": 71020,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "2002-07-05T00:00:00Z",
+          "stage": 25.71,
+          "flow": 66700,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "2007-03-12T09:15:00Z",
+          "stage": 20.79,
+          "flow": 0,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "2007-03-12T04:15:00Z",
+          "stage": 20.79,
+          "flow": 36900,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "1997-06-09T02:45:00Z",
+          "stage": 20.46,
+          "flow": 34100,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "2004-11-17T08:30:00Z",
+          "stage": 20.12,
+          "flow": 33962,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "1991-12-21T15:00:00Z",
+          "stage": 20.1,
+          "flow": 32900,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "2000-11-10T23:00:00Z",
+          "stage": 19.86,
+          "flow": 0,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "1992-03-04T12:00:00Z",
+          "stage": 18.25,
+          "flow": 26800,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "1987-07-17T15:30:00Z",
+          "stage": 16.54,
+          "flow": 21600,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "2019-05-09T00:55:00Z",
+          "stage": 14.57,
+          "flow": 15913,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "1981-10-07T13:00:00Z",
+          "stage": 14.29,
+          "flow": 14600,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "1997-06-07T02:00:00Z",
+          "stage": 13.63,
+          "flow": 13800,
+          "preliminary": "O",
+          "olddatum": false
+        }
+      ],
+      "recent": [
+        {
+          "occurredTime": "2019-05-09T00:55:00Z",
+          "stage": 14.57,
+          "flow": 15913,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "2015-10-30T15:15:00Z",
+          "stage": 26.54,
+          "flow": 71020,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "2015-05-24T00:00:00Z",
+          "stage": 44.9,
+          "flow": 175000,
+          "preliminary": "R",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "2013-10-31T09:00:00Z",
+          "stage": 26.75,
+          "flow": 75800,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "2007-03-12T04:15:00Z",
+          "stage": 20.79,
+          "flow": 36900,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "2007-03-12T09:15:00Z",
+          "stage": 20.79,
+          "flow": 0,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "2004-11-17T08:30:00Z",
+          "stage": 20.12,
+          "flow": 33962,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "2002-07-05T00:00:00Z",
+          "stage": 25.71,
+          "flow": 66700,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "2001-11-16T01:15:00Z",
+          "stage": 28.89,
+          "flow": 0,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "2000-11-10T23:00:00Z",
+          "stage": 19.86,
+          "flow": 0,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "1998-10-17T14:15:00Z",
+          "stage": 28.5,
+          "flow": 116000,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "1997-06-09T02:45:00Z",
+          "stage": 20.46,
+          "flow": 34100,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "1997-06-07T02:00:00Z",
+          "stage": 13.63,
+          "flow": 13800,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "1992-03-04T12:00:00Z",
+          "stage": 18.25,
+          "flow": 26800,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "1991-12-21T15:00:00Z",
+          "stage": 20.1,
+          "flow": 32900,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "1987-07-17T15:30:00Z",
+          "stage": 16.54,
+          "flow": 21600,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "1981-10-07T13:00:00Z",
+          "stage": 14.29,
+          "flow": 14600,
+          "preliminary": "O",
+          "olddatum": false
+        },
+        {
+          "occurredTime": "1929-05-28T00:00:00Z",
+          "stage": 33.3,
+          "flow": 113000,
+          "preliminary": "O",
+          "olddatum": false
+        }
+      ]
+    },
+    "lowWaters": {
+      "historic": []
+    },
+    "impacts": [
+      {
+        "stage": 38,
+        "statement": "The Highway 12 bridge becomes overtopped and is impassable. Disastrous life threatening flooding will flood hundreds of homes and businesses in and near Wimberley in the Blanco River and Cypress Creek flood plains. Many homes flood severely downstream in the lower Blanco and San Marcos River flood plains near San Marcos. This level will reach lower rural homes in the flood plain above Blanco to below San Marcos and can trap and drown hundreds of livestock. Roads near the river are extremely dangerous."
+      },
+      {
+        "stage": 35,
+        "statement": "Flood waters reach the base of the bridge on Highway 12. "
+      },
+      {
+        "stage": 31,
+        "statement": "Disastrous life threatening flooding will flood over a hundred homes and businesses in and near Wimberley in the Blanco River and Cypress Creek flood plains. Many homes flood severely downstream in the lower Blanco and San Marcos River flood plains near San Marcos. This level will reach lower rural homes in the flood plain above Blanco to below San Marcos and can trap and drown hundreds of livestock. Roads near the river are extremely dangerous."
+      },
+      {
+        "stage": 29,
+        "statement": "Many lowest homes in the Blanco River flood plain near Wimberley flood. Lowest homes and businesses in the Cypress Creek flood plain flood by backwater from the Blanco River and any runoff down Cypress Creek. Lowland flooding downstream in the lower Blanco and San Marcos Rivers severely floods lowest homes, roads and bridges near San Marcos. Livestock in the Blanco River flood plain above Blanco to the San Marcos River confluence are cut off and potentially drowned."
+      },
+      {
+        "stage": 26,
+        "statement": "Major flooding impacts several lowest homes on the Blanco River near Wimberley. Homes along Cypress Creek near Wimberley also are threatened by the Blanco River backwater and any flow down Cypress Creek. Major flooding of the lower Blanco River in northeast San Marcos floods lowest homes and inundates roads and low bridges with several feet of water near the river making them extremely dangerous. Livestock are cut off and potentially drowned."
+      },
+      {
+        "stage": 25,
+        "statement": "Flow approaches lowest homes near Wimberley. Widespread lowland flooding can cut off low areas of the flood plain drowning livestock. Homes along Cypress Creek near Wimberley are threatened. As the Blanco River backs up Cypress Creek additional runoff down Cypress Creek can easily flood homes. Roads near the lower Blanco River in northeast San Marcos flood severely. Water approaches the lowest homes in that area. Livestock are cut off and potentially drowned."
+      },
+      {
+        "stage": 21,
+        "statement": "Water recreation is very dangerous above Blanco to the San Marcos River confluence, including John Knox Camp and Dudley Johnson Park at Five Mile Dam above San Marcos. Secondary roads and bridges in the flood plain are very dangerous to motorists. Hydraulic jumps behind low dams are dangerous to canoeists and kayakers as they may become trapped."
+      },
+      {
+        "stage": 17,
+        "statement": "Water recreation in the Blanco river is dangerous from above Blanco to the San Marcos river confluence. Secondary roads and bridges in the flood plain are flooded and dangerous. Much of Dudley Johnson park at Five Mile Dam is flooded."
+      },
+      {
+        "stage": 13,
+        "statement": "Minor lowland flooding reaches secondary roads. Low bridges and crossings from the headwaters to the San Marcos River confluence near San Marcos flood and are dangerous. Property in low lying areas of the Blanco and San Marcos Rivers should be moved to higher ground. Swimming and tubing are life threatening due to turbulence. Hydraulic jumps behind low water dams can trap canoeists and kayakers between the dam and the hydraulic jump and can be life threatening."
+      },
+      {
+        "stage": 10,
+        "statement": "A fast moving rise down the Blanco River can make swimming and canoeing dangerous above Blanco to below San Marcos. Especially in areas where steep banks make getting out of the river dangerous. Low dams create hydraulic jumps which can trap canoeists and kayakers between the dam and the jump."
+      },
+      {
+        "stage": 7,
+        "statement": "Overbank conditions begin to threaten swimmers and tubers in recreation areas above Blanco to the San Marcos River confluence below San Marcos."
+      },
+      {
+        "stage": 6,
+        "statement": "Low lying areas and crossings of secondary roads flood near and below Blanco to below Wimberley including Farm to Market 178 just above Wimberley."
+      }
+    ]
+  },
+  "images": {
+    "probability": {
+      "weekint": {
+        "stage": "https://water.noaa.gov/resources/probabilistic/exceedance/WMBT2.SSTG.prob.weekint.gif",
+        "flow": "https://water.noaa.gov/resources/probabilistic/exceedance/WMBT2.QINE.prob.weekint.gif",
+        "volume": "https://water.noaa.gov/resources/probabilistic/exceedance/WMBT2.volume.prob.weekint.gif"
+      },
+      "entperiod": {
+        "stage": "https://water.noaa.gov/resources/probabilistic/exceedance/WMBT2.SSTG.exceed.90day.gif",
+        "flow": "https://water.noaa.gov/resources/probabilistic/exceedance/WMBT2.QINE.exceed.90day.gif",
+        "volume": "https://water.noaa.gov/resources/probabilistic/exceedance/WMBT2.volume.exceed.90day.gif"
+      },
+      "shortrange": "https://water.noaa.gov/resources/probabilistic/short_term/WMBT2.shortrange.hefs.png"
+    },
+    "hydrograph": {
+      "default": "https://water.noaa.gov/resources/hydrographs/wmbt2_hg.png",
+      "floodcat": "https://water.noaa.gov/resources/hydrographs/wmbt2_record.png"
+    },
+    "photos": []
+  },
+  "dataAttribution": [
+    {
+      "abbrev": "US Geological Survey",
+      "text": "USGS--Water Resources of the United States",
+      "title": "US Geological Survey",
+      "url": "https://waterdata.usgs.gov/nwis"
+    },
+    {
+      "abbrev": "USGS",
+      "text": "08171000",
+      "title": "Observations courtesy of U.S. Geological Survey",
+      "url": "https://waterdata.usgs.gov/nwis/inventory/?site_no=08171000"
+    }
+  ],
+  "impactsLowWaters": [],
+  "normalThreshold": {
+    "value": 0,
+    "units": "ft"
+  },
+  "hydronotes": [
+    {
+      "statement": "River forecasts for this location take into account past precipitation and the precipitation amounts expected approximately 24 hours into the future from the forecast issuance time.",
+      "effective": "0101",
+      "expiration": "1231"
+    }
+  ],
+  "datums": {
+    "vertical": {
+      "value": []
+    },
+    "horizontal": {
+      "value": []
+    },
+    "notes": {
+      "value": []
+    }
+  },
+  "inundation": {
+    "enabled": false,
+    "url": "",
+    "zeroDatum": null,
+    "downloads": null,
+    "siteSpecificInfo": "",
+    "dataAttribution": []
+  },
+  "upstreamLid": "BFST2",
+  "downstreamLid": "HFXT2",
+  "inService": {
+    "enabled": true,
+    "message": ""
+  },
+  "lowThreshold": null,
+  "forecastReliability": "Forecasts are issued routinely year-round.",
+  "TruncateObs": "-1",
+  "TruncateFcst": "5",
+  "ObservedFloodCategory": "no_flooding",
+  "ForecastFloodCategory": "no_flooding"
+}

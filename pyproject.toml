@@ -14,6 +14,16 @@ dependencies = [
     "pyyaml>=6.0",
     "typer>=0.12",
     "httpx>=0.27",
+    "pandas>=3.1.1",
+    "pyarrow>=26.0.1",
+    "s3fs>=2026.9.0",
+    "xarray>=2026.9.0",
+    "zarr>=3.4.2",
+    "icechunk>=2.4.0",
+    "cfgrib>=0.9.15.1",
+    "eccodes>=2.50.1",
+    "psycopg[binary]>=3.3.9",
+    "eccodeslib>=2.50.0.34",
 ]
 
 [project.scripts]
@@ -26,6 +36,8 @@ dev = [
     "mypy>=1.13",
     "pre-commit>=4.0",
     "types-pyyaml>=6.0",
+    "respx>=0.23.1",
+    "pandas-stubs>=3.1.0.261029",
 ]
 
 [build-system]
@@ -56,6 +68,11 @@ python_version = "3.12"
 strict = true
 files = ["src"]
 mypy_path = "src"
+
+[[tool.mypy.overrides]]
+# untyped third-party scientific stack; our own code stays strict
+module = ["s3fs.*", "cfgrib.*", "icechunk.*", "zarr.*", "eccodes.*", "fsspec.*"]
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
