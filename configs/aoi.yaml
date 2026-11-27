@@ -1,0 +1,39 @@
+# Area of interest — single source of truth (nothing hardcodes basins or gauges).
+# Verified against USGS WBD + OGC API + NWPS on 2026-11-27.
+
+project: floodalley
+
+phases:
+  A:
+    name: San Marcos & Blanco basins
+    active: true
+    huc8: ["12100203"]            # "San Marcos" subbasin contains the entire Blanco River
+    bbox: [-98.65, 29.60, -97.50, 30.40]   # lon/lat WGS84 [w, s, e, n]
+    counties: [Hays, Comal, Caldwell, Guadalupe, Blanco]   # for NWS alert filtering
+  B:
+    name: Upper & Middle Guadalupe (Kerrville -> New Braunfels)
+    active: false
+    huc8: ["12100201", "12100202"]
+  C:
+    name: Wider Hill Country (Pedernales, Llano)
+    active: false
+    huc8: ["12090206", "12090204"]
+
+# Phase A gauges (USGS site -> NWS LID; stages in ft from NWPS flood.categories).
+# null = NWPS returns -9999 (category not defined) -> use percentile thresholds instead.
+gauges:
+  - {site: "08170800", lid: BAPT2, river: Blanco,       name: "Blanco Rv at Crabapple Rd nr Blanco", action: 4,    flood: 7}
+  - {site: "08170860", lid: null,  river: Blanco,       name: "Blanco Rv at Blanco",                 action: null, flood: null}
+  - {site: "08170890", lid: LBFT2, river: Little Blanco, name: "Little Blanco Rv at FM 32",          action: 8,    flood: 12}
+  - {site: "08170905", lid: null,  river: Blanco,       name: "Blanco Rv at Valley View Rd",         action: null, flood: null}
+  - {site: "08170950", lid: BFST2, river: Blanco,       name: "Blanco Rv at Fischer Store Rd",       action: 12,   flood: 17}
+  - {site: "08171000", lid: WMBT2, river: Blanco,       name: "Blanco Rv at Wimberley",              action: 10,   flood: 13}
+  - {site: "08171290", lid: HFXT2, river: Blanco,       name: "Blanco Rv at Halifax Rch nr Kyle",    action: null, flood: null}
+  - {site: "08171300", lid: KYET2, river: Blanco,       name: "Blanco Rv nr Kyle",                   action: null, flood: null}
+  - {site: "08171350", lid: BSMT2, river: Blanco,       name: "Blanco Rv at San Marcos",             action: 13,   flood: 18}
+  - {site: "08170000", lid: null,  river: San Marcos,   name: "San Marcos Springs",                  action: null, flood: null}
+  - {site: "08170500", lid: SRUT2, river: San Marcos,   name: "San Marcos Rv at San Marcos",         action: null, flood: null}
+  - {site: "08171400", lid: SMRT2, river: San Marcos,   name: "San Marcos Rv nr Martindale",         action: null, flood: null}
+  - {site: "08172000", lid: LLGT2, river: San Marcos,   name: "San Marcos Rv at Luling",             action: 11,   flood: 20}
+  - {site: "08172400", lid: LCPT2, river: Plum Ck,      name: "Plum Ck at Lockhart",                 action: 12,   flood: 14}
+  - {site: "08173000", lid: LULT2, river: Plum Ck,      name: "Plum Ck nr Luling",                   action: 20,   flood: 23}
