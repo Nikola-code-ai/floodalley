@@ -1,6 +1,6 @@
 # ADR-0004: Orchestration — Kubernetes CronJobs (+ Databricks Workflows for Spark in Azure)
 
-Date: 2026-11-27 · Status: Proposed
+Date: 2026-11-27 · Status: Accepted 2026-11-27
 
 ## Context
 Recurring work: USGS sync (~5 min), MRMS fetch (~2–10 min), NWS alerts (~1–2 min), NWPS

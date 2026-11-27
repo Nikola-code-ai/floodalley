@@ -1,6 +1,6 @@
 # ADR-0003: Vector store — pgvector locally, Azure AI Search in azure-dev
 
-Date: 2026-11-27 · Status: Proposed
+Date: 2026-11-27 · Status: Accepted 2026-11-27
 
 ## Context
 The assistant needs hybrid retrieval (vector + keyword, reranked) over a small corpus

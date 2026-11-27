@@ -103,11 +103,11 @@ M10 last
 
 External/account dependencies to resolve during M1–M2 (none block local work):
 - USGS API key (free sign-up) before the M2 backfill
-- GitHub repo (CI from M1)
-- Azure subscription + confirm student credits (needed only at M9; cost estimate first)
-- Microsoft Foundry / Azure OpenAI access for the assistant's cloud mode (M8 local mode
-  uses a local or free-tier model; decision point in ADR-0003/M8)
-- RT-FI manual browser check (stretch only)
+- GitHub repo named **floodalley** (CI from M1) — Nikola creates it
+- Azure **for Students** subscription confirmed (M9; $100 credit — see cost estimate)
+- **Anthropic API key** with a monthly spend limit, before M8 (ADR-0007; paid key from
+  day one per Nikola)
+- RT-FI manual browser check (stretch only — deferred by Nikola on 2026-11-27)
 
 ## 5. Risk register
 
@@ -131,7 +131,18 @@ fixtures (no live API calls in unit tests); pre-commit; conventional commits; Gi
 Actions (lint, type, test, build, assistant eval); structured logging; config via YAML +
 env vars; no secrets in the repo, ever.
 
-## 7. Open questions for Nikola
+## 7. Decisions from Phase 0 review (Nikola, 2026-11-27)
 
-Tracked in the Phase 0 summary (top 10, prioritized). Decisions get recorded as ADRs once
-answered.
+All ten Phase 0 questions answered; plan approved. Recorded decisions:
+
+1. Timeline accepted (~MVP mid-April 2027 at 10–15 h/wk).
+2. Azure **for Students** account; cloud env stays ephemeral (Scenario B of the cost estimate).
+3. Assistant uses a **paid Anthropic API key from day one** → ADR-0007.
+4. Laptop has an **NVIDIA GPU** → M5 training runs locally; no cloud GPU planned.
+5. Backfill depth approved (full IV gauge history + hourly MRMS Zarr 2014→ + raw 2-min
+   MRMS only for replay windows). Explanation owed to Nikola when M2 ships.
+6. Frontend: Vite + React SPA confirmed → ADR-0005 accepted.
+7. Event library: Memorial Day 2015 + Oct 2015 for MVP; July 2025 Guadalupe when Phase B lands.
+8. GitHub repo name: **floodalley** (directory may stay FloodMonitor).
+9. Percentile-based thresholds OK for gauges without NWS categories (label as unofficial).
+10. RT-FI browser check deferred — revisit when the crossing stretch feature is scheduled.

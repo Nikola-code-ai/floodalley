@@ -1,6 +1,6 @@
 # ADR-0005: Frontend — Vite + React + TypeScript (SPA)
 
-Date: 2026-11-27 · Status: Proposed (Nikola to confirm — master prompt allowed either)
+Date: 2026-11-27 · Status: Accepted 2026-11-27 (confirmed by Nikola)
 
 ## Context
 Mobile-first map app: MapLibre GL base map, deck.gl rain/risk layers, time slider, gauge

@@ -1,6 +1,6 @@
 # ADR-0001: Infrastructure as code — Terraform
 
-Date: 2026-11-27 · Status: Proposed (confirm at M9 kickoff)
+Date: 2026-11-27 · Status: Accepted 2026-11-27 (re-check provider versions at M9 kickoff)
 
 ## Context
 We need IaC for the ephemeral `azure-dev` environment (AKS, ACR, ADLS, PG Flexible, Key

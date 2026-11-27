@@ -7,9 +7,10 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 
-# Env & secrets — never committed
+# Env & secrets — never committed (the example template is allowed)
 .env
 .env.*
+!.env.example
 *.pem
 *.key
 

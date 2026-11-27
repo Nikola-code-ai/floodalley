@@ -1,0 +1,62 @@
+# Local backing services (make dev). Our own workloads run on kind from M6 on —
+# databases and stores stay here on purpose (see docs/architecture.md §2).
+name: floodalley
+
+services:
+  postgres:
+    build: { context: infra/docker, dockerfile: postgres.Dockerfile }
+    environment:
+      POSTGRES_USER: floodalley
+      POSTGRES_PASSWORD: floodalley   # local dev only — azure-dev uses Key Vault
+      POSTGRES_DB: floodalley
+    ports: ["5432:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/docker/postgres-init.sql:/docker-entrypoint-initdb.d/10-extensions.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U floodalley -d floodalley"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  minio:
+    # MinIO withdrew its Docker Hub/quay images in Sep 2026; Chainguard maintains
+    # a free, anonymously-pullable build. No mc/curl inside -> no container
+    # healthcheck; the mlflow entrypoint retries until MinIO answers.
+    image: cgr.dev/chainguard/minio:latest
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: minio
+      MINIO_ROOT_PASSWORD: minio12345   # local dev only
+    # console on host 9091 — 9001 is taken by Penpot on this machine
+    ports: ["9000:9000", "9091:9001"]
+    volumes: [miniodata:/data]
+
+  mlflow:
+    build: { context: infra/docker, dockerfile: mlflow.Dockerfile }
+    depends_on:
+      postgres: { condition: service_healthy }
+      minio: { condition: service_started }
+    environment:
+      MLFLOW_S3_ENDPOINT_URL: http://minio:9000
+      AWS_ACCESS_KEY_ID: minio
+      AWS_SECRET_ACCESS_KEY: minio12345
+    command: >
+      mlflow server
+      --host 0.0.0.0 --port 5000
+      --backend-store-uri postgresql://floodalley:floodalley@postgres:5432/floodalley
+      --artifacts-destination s3://mlflow
+    ports: ["5000:5000"]
+
+volumes:
+  pgdata:
+  miniodata:

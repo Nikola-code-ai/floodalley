@@ -1,6 +1,6 @@
 # ADR-0006: Experiment tracking & registry — MLflow (self-hosted locally, Databricks-managed in Azure)
 
-Date: 2026-11-27 · Status: Proposed
+Date: 2026-11-27 · Status: Accepted 2026-11-27
 
 ## Context
 Master prompt asks us to decide: Azure ML vs MLflow on Databricks for tracking and

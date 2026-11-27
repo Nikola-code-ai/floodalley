@@ -1,6 +1,6 @@
 # ADR-0002: Model serving runtime — ONNX Runtime inside FastAPI
 
-Date: 2026-11-27 · Status: Proposed
+Date: 2026-11-27 · Status: Accepted 2026-11-27
 
 ## Context
 The nowcast model (LSTM/TFT-style, multi-horizon quantile head) must serve ~17 gauges ×
