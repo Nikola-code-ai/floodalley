@@ -3,6 +3,39 @@
 Short entries, added whenever a new concept enters the project: what it is, why we used
 it here, one pitfall. Newest on top.
 
+## Forecast verification: POD, FAR, CSI — 2026-11-28
+**What:** the NWS trio for yes/no event forecasts. POD = detected events / all events;
+FAR = false alarm runs / all alarm runs; CSI = hits / (hits + misses + false alarms) —
+one number balancing both failure modes. We add median *lead time*: minutes between
+the first alarm and the actual threshold crossing.
+**Why here:** MAE can't distinguish "useful warning" from "useless hindsight". Our
+persistence baseline scored POD 1.0, FAR 0.0 — and **0 minutes of lead time**. It
+"predicts" the crossing at the moment it happens. Rate-of-rise bought a 22-minute
+median lead and paid FAR 0.40. That trade *is* the problem the ML model must beat.
+**Pitfall:** count false alarm *runs* (contiguous episodes), not false alarm rows — or
+one long bogus alarm counts 100× and short ones vanish.
+
+## Event library before models — 2026-11-28
+**What:** detect flood episodes (threshold crossings + buffer, merged within 48 h)
+once, store them as data (`curated/events`), and make every split and metric refer to
+them.
+**Why here:** rivers are quiet ~99% of the time, so row-level metrics are dominated by
+"flat line predicts flat line" (persistence overall MAE: 0.013 ft at 1 h — absurdly
+flattering; event-window MAE is 76× worse). And random row splits would put minute
+t in train and t+15min in test — memorization, not forecasting. Whole events stay on
+one side of every split.
+**Pitfall:** define events from *data* (official action stage, else a quantile), not
+from memory of famous floods — the detector found Memorial Day *and* the October 2015
+flood without being told about either.
+
+## Baselines first, always — 2026-11-28
+**What:** persistence (tomorrow = today) and linear extrapolation, wired through the
+exact harness ML models will use (same data, same events, same MLflow experiment).
+**Why here:** every later claim ("the GNN adds 18 minutes of lead time") is only
+meaningful relative to these numbers, logged before any model existed.
+**Pitfall:** a baseline that doesn't share the evaluation path with the models can't
+be compared to them — "model_fn(df, horizon) -> predictions" is the contract.
+
 ## NLDI: upstream basins as an API — 2026-11-28
 **What:** the USGS Network Linked Data Index serves the NHDPlus river network as REST:
 `/linked-data/nwissite/USGS-<site>/basin` returns the full upstream drainage polygon

@@ -18,9 +18,11 @@ cli = typer.Typer(name="floodalley", no_args_is_help=True, help=f"floodalley —
 ingest_app = typer.Typer(no_args_is_help=True, help="One-shot ingestion runs (CronJob targets).")
 backfill_app = typer.Typer(no_args_is_help=True, help="Resumable historical backfills.")
 features_app = typer.Typer(no_args_is_help=True, help="Feature pipeline (Spark + Delta).")
+eval_app = typer.Typer(no_args_is_help=True, help="Event library + model evaluation (MLflow).")
 cli.add_typer(ingest_app, name="ingest")
 cli.add_typer(backfill_app, name="backfill")
 cli.add_typer(features_app, name="features")
+cli.add_typer(eval_app, name="eval")
 
 
 def _ctx() -> tuple[Settings, AoiConfig]:
@@ -158,6 +160,31 @@ def features_build(
         raise typer.BadParameter(f"unknown step(s): {', '.join(sorted(unknown))}")
     features.run(settings, aoi, steps)
     typer.echo(f"completed: {', '.join(steps)}")
+
+
+@eval_app.command("events")
+def eval_events() -> None:
+    """Build the flood-event library from the gauge record."""
+    from floodalley.eval import events
+
+    settings, _ = _ctx()
+    df = events.build(settings)
+    typer.echo(df.to_string(index=False, max_colwidth=20))
+
+
+@eval_app.command("run")
+def eval_run(
+    model: Annotated[str, typer.Argument(help="persistence | rate_of_rise")],
+) -> None:
+    """Score a model with the shared harness; results go to MLflow."""
+    from floodalley.eval import baselines, harness
+
+    settings, _ = _ctx()
+    if model not in baselines.MODELS:
+        raise typer.BadParameter(f"unknown model: {model}")
+    results = harness.evaluate(settings, model)
+    for key, value in sorted(results.items()):
+        typer.echo(f"{key:>24}: {value:.3f}")
 
 
 @cli.command()
