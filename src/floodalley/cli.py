@@ -17,8 +17,10 @@ from floodalley.common.logging import setup_logging
 cli = typer.Typer(name="floodalley", no_args_is_help=True, help=f"floodalley — {DISCLAIMER}")
 ingest_app = typer.Typer(no_args_is_help=True, help="One-shot ingestion runs (CronJob targets).")
 backfill_app = typer.Typer(no_args_is_help=True, help="Resumable historical backfills.")
+features_app = typer.Typer(no_args_is_help=True, help="Feature pipeline (Spark + Delta).")
 cli.add_typer(ingest_app, name="ingest")
 cli.add_typer(backfill_app, name="backfill")
+cli.add_typer(features_app, name="features")
 
 
 def _ctx() -> tuple[Settings, AoiConfig]:
@@ -128,6 +130,34 @@ def backfill_mrms(
     totals = mrms_history.backfill(settings, aoi, start=start, end=end)
     for month, n in totals.items():
         typer.echo(f"{month}: {n} wet cells")
+
+
+@features_app.command("basins")
+def features_basins() -> None:
+    """Fetch NLDI upstream basins + build the MRMS cell-membership table (one-time)."""
+    from floodalley.features import basins
+
+    settings, aoi = _ctx()
+    df = basins.build(settings, aoi)
+    typer.echo(f"membership rows: {len(df)} across {df['site'].nunique()} basins")
+
+
+@features_app.command("build")
+def features_build(
+    step: Annotated[
+        list[str] | None, typer.Option(help="gauge | rain | training (default: all, in order)")
+    ] = None,
+) -> None:
+    """Run the Spark feature pipeline: raw zone -> curated Delta tables."""
+    from floodalley.spark_jobs import features
+
+    settings, aoi = _ctx()
+    steps = step or ["gauge", "rain", "training"]
+    unknown = set(steps) - set(features.STEPS)
+    if unknown:
+        raise typer.BadParameter(f"unknown step(s): {', '.join(sorted(unknown))}")
+    features.run(settings, aoi, steps)
+    typer.echo(f"completed: {', '.join(steps)}")
 
 
 @cli.command()

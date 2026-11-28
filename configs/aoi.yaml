@@ -8,7 +8,9 @@ phases:
     name: San Marcos & Blanco basins
     active: true
     huc8: ["12100203"]            # "San Marcos" subbasin contains the entire Blanco River
-    bbox: [-98.65, 29.60, -97.50, 30.40]   # lon/lat WGS84 [w, s, e, n]
+    # covers the UNION of all gauge basins from NLDI (-98.716..-97.454, 29.60..30.17)
+    # plus margin; verified 2026-11-28 by `floodalley features basins`
+    bbox: [-98.75, 29.55, -97.40, 30.40]   # lon/lat WGS84 [w, s, e, n]
     counties: [Hays, Comal, Caldwell, Guadalupe, Blanco]   # for NWS alert filtering
   B:
     name: Upper & Middle Guadalupe (Kerrville -> New Braunfels)

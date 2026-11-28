@@ -3,6 +3,36 @@
 Short entries, added whenever a new concept enters the project: what it is, why we used
 it here, one pitfall. Newest on top.
 
+## NLDI: upstream basins as an API — 2026-11-28
+**What:** the USGS Network Linked Data Index serves the NHDPlus river network as REST:
+`/linked-data/nwissite/USGS-<site>/basin` returns the full upstream drainage polygon
+for a gauge; other endpoints walk the network up/downstream.
+**Why here:** rainfall only matters where it drains to the gauge. NLDI gave us all 15
+basin polygons in seconds — no NHDPlus GeoPackage downloads, no GIS tracing. Sanity
+check: Wimberley's polygon rasterized to 857 cells ≈ 351 mi² vs the official 355 mi².
+**Pitfall:** a basin is bigger than you think — ours overflowed the hand-drawn AOI bbox
+on *both* sides, which would have silently under-counted rain. Derive boxes from data,
+never eyeball them.
+
+## Spark window rangeBetween on epoch seconds — 2026-11-28
+**What:** `Window.orderBy(unix_timestamp).rangeBetween(-3*3600+1, 0)` makes a rolling
+window over a *value range* (last 3 hours), unlike `rowsBetween`, which counts rows.
+**Why here:** our hourly rain series stores only wet hours. Range windows sum whatever
+rows fall in the time span — absent rows contribute exactly the 0 they represent, so we
+get correct 3h/24h/30d accumulations without densifying millions of dry rows.
+**Pitfall:** `rowsBetween(-3, 0)` on a sparse series silently spans *months* of sparse
+rows. If the row grid isn't guaranteed dense, range windows are the only honest option.
+
+## applyInPandas: per-group escape hatch — 2026-11-28
+**What:** `df.groupBy("site").applyInPandas(fn, schema)` hands each group to a plain
+pandas function and stitches the results back into a distributed DataFrame.
+**Why here:** time-series resampling (bucket means, capped forward-fill) is one pandas
+line but painful in pure Spark SQL. Per-site groups are small, so each fits comfortably
+in a worker's memory — the sweet spot for this API.
+**Pitfall:** one group must fit in memory on one executor (fine for gauges; never do
+this keyed on something huge), and the declared output schema is a hard contract —
+pandas dtype drift (e.g. object columns) fails at runtime, not at plan time.
+
 ## Watermarks make ingestion idempotent — 2026-11-27
 **What:** each (source, key) stores the timestamp of the last data it fully processed
 (`ingest_watermarks` table). A run asks "what's newer than my watermark?", processes

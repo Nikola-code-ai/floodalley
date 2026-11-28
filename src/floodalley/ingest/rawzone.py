@@ -25,9 +25,19 @@ def storage_options(settings: Settings) -> dict[str, Any]:
 
 
 def write_parquet(df: pd.DataFrame, path: str, settings: Settings) -> str:
-    """Write a DataFrame to `path` (relative to the raw bucket). Returns the full URI."""
+    """Write a DataFrame to `path` (relative to the raw bucket). Returns the full URI.
+
+    Timestamps are coerced to microseconds: Spark rejects Parquet TIMESTAMP(NANOS),
+    and xarray-derived frames carry nanosecond columns by default.
+    """
     uri = f"s3://{settings.raw_bucket}/{path}"
-    df.to_parquet(uri, index=False, storage_options=storage_options(settings))
+    df.to_parquet(
+        uri,
+        index=False,
+        coerce_timestamps="us",
+        allow_truncated_timestamps=True,
+        storage_options=storage_options(settings),
+    )
     return uri
 
 

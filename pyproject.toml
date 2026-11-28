@@ -24,6 +24,9 @@ dependencies = [
     "eccodes>=2.50.1",
     "psycopg[binary]>=3.3.9",
     "eccodeslib>=2.50.0.34",
+    "pyspark>=4.2.0",
+    "delta-spark>=4.4.1",
+    "shapely>=2.2.0",
 ]
 
 [project.scripts]
@@ -38,6 +41,7 @@ dev = [
     "types-pyyaml>=6.0",
     "respx>=0.23.1",
     "pandas-stubs>=3.1.0.261029",
+    "types-shapely>=2.2.0.20261122",
 ]
 
 [build-system]

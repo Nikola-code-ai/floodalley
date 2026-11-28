@@ -71,7 +71,7 @@ def backfill(
         raise ValueError("active AOI phase has no bbox")
     west, south, east, north = phase.bbox
 
-    now = pd.Timestamp.now(tz=UTC)
+    now = pd.Timestamp.now(tz=UTC).tz_localize(None)  # Periods are tz-naive
     default_end = (now.to_period("M") - 1).strftime("%Y-%m")
     with db.connect(settings) as conn:
         db.ensure_schema(conn)

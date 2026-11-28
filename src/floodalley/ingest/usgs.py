@@ -37,7 +37,13 @@ class UsgsClient:
 
     def _get(self, url: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
         for attempt in range(6):
-            resp = self._http.get(url, params=params)
+            try:
+                resp = self._http.get(url, params=params)
+            except httpx.TransportError as e:  # timeouts, resets — transient, retry
+                wait = float(2 ** (attempt + 1))
+                log.warning("USGS %s -> %s, backing off %.0fs", url, type(e).__name__, wait)
+                time.sleep(wait)
+                continue
             if resp.status_code in (429, 502, 503, 504):
                 wait = float(resp.headers.get("Retry-After", 2 ** (attempt + 1)))
                 log.warning("USGS %s -> %s, backing off %.0fs", url, resp.status_code, wait)
@@ -45,8 +51,7 @@ class UsgsClient:
                 continue
             resp.raise_for_status()
             return resp.json()  # type: ignore[no-any-return]
-        resp.raise_for_status()
-        raise RuntimeError("unreachable")
+        raise RuntimeError(f"USGS request kept failing after retries: {url}")
 
     def latest(self, site: str) -> list[dict[str, Any]]:
         """Most recent continuous readings for one site (all sensors, all parameters)."""
