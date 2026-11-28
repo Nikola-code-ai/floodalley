@@ -914,7 +914,6 @@ version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "cfgrib" },
-    { name = "delta-spark" },
     { name = "deltalake" },
     { name = "eccodes" },
     { name = "eccodeslib" },
@@ -927,7 +926,6 @@ dependencies = [
     { name = "pyarrow" },
     { name = "pydantic" },
     { name = "pydantic-settings" },
-    { name = "pyspark" },
     { name = "pyyaml" },
     { name = "s3fs" },
     { name = "shapely" },
@@ -935,6 +933,12 @@ dependencies = [
     { name = "uvicorn", extra = ["standard"] },
     { name = "xarray" },
     { name = "zarr" },
+]
+
+[package.optional-dependencies]
+spark = [
+    { name = "delta-spark" },
+    { name = "pyspark" },
 ]
 
 [package.dev-dependencies]
@@ -952,7 +956,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "cfgrib", specifier = ">=0.9.15.1" },
-    { name = "delta-spark", specifier = ">=4.4.1" },
+    { name = "delta-spark", marker = "extra == 'spark'", specifier = ">=4.4.1" },
     { name = "deltalake", specifier = ">=1.7.0" },
     { name = "eccodes", specifier = ">=2.50.1" },
     { name = "eccodeslib", specifier = ">=2.50.0.34" },
@@ -965,7 +969,7 @@ requires-dist = [
     { name = "pyarrow", specifier = ">=26.0.1" },
     { name = "pydantic", specifier = ">=2.8" },
     { name = "pydantic-settings", specifier = ">=2.5" },
-    { name = "pyspark", specifier = ">=4.2.0" },
+    { name = "pyspark", marker = "extra == 'spark'", specifier = ">=4.2.0" },
     { name = "pyyaml", specifier = ">=6.0" },
     { name = "s3fs", specifier = ">=2026.9.0" },
     { name = "shapely", specifier = ">=2.2.0" },
@@ -974,6 +978,7 @@ requires-dist = [
     { name = "xarray", specifier = ">=2026.9.0" },
     { name = "zarr", specifier = ">=3.4.2" },
 ]
+provides-extras = ["spark"]
 
 [package.metadata.requires-dev]
 dev = [

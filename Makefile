@@ -17,7 +17,16 @@ logs: ## Tail service logs
 	docker compose logs -f --tail=100
 
 install: ## Install python deps (incl. dev) into .venv
-	uv sync --group dev
+	uv sync --group dev --all-extras
+
+k8s-up: ## Create/refresh the local kind cluster and deploy everything (API: http://localhost:8088)
+	bash scripts/k8s-local.sh
+
+k8s-status: ## Show pods, cronjobs, and recent jobs in the floodalley namespace
+	kubectl -n floodalley get pods,cronjobs,jobs --sort-by=.metadata.creationTimestamp
+
+k8s-down: ## Delete the kind cluster entirely
+	kind delete cluster --name floodalley
 
 api: ## Run the API with reload (http://localhost:8010)
 	uv run floodalley api

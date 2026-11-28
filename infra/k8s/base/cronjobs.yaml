@@ -1,0 +1,179 @@
+# One CronJob per ingestion worker — the always-on part of the system.
+# concurrencyPolicy Forbid + watermarks (M2) make overlapping/killed runs safe.
+# The freshness job is the alert: a failed Job in `kubectl get jobs` (exit 1)
+# means a source has gone stale.
+#
+# (env blocks are repeated verbatim: YAML anchors cannot cross `---` document
+# boundaries, and a kustomize patch per job would obscure more than it saves.)
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: ingest-usgs
+spec:
+  schedule: "*/5 * * * *"
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 120
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 240
+      template:
+        metadata:
+          labels: { app: ingest-usgs }
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: worker
+              image: floodalley-app
+              args: ["ingest", "usgs"]
+              envFrom: [{ secretRef: { name: floodalley-env } }]
+              env:
+                - name: FLOODALLEY_DATABASE_URL
+                  value: postgresql://floodalley:floodalley@postgres:5432/floodalley
+                - name: FLOODALLEY_S3_ENDPOINT_URL
+                  value: http://minio:9000
+                - name: FLOODALLEY_MLFLOW_TRACKING_URI
+                  value: http://mlflow:5000
+              resources:
+                requests: { cpu: 100m, memory: 384Mi }
+                limits: { memory: 1Gi }
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: ingest-nws
+spec:
+  schedule: "*/2 * * * *"
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 60
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 90
+      template:
+        metadata:
+          labels: { app: ingest-nws }
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: worker
+              image: floodalley-app
+              args: ["ingest", "nws"]
+              envFrom: [{ secretRef: { name: floodalley-env } }]
+              env:
+                - name: FLOODALLEY_DATABASE_URL
+                  value: postgresql://floodalley:floodalley@postgres:5432/floodalley
+                - name: FLOODALLEY_S3_ENDPOINT_URL
+                  value: http://minio:9000
+                - name: FLOODALLEY_MLFLOW_TRACKING_URI
+                  value: http://mlflow:5000
+              resources:
+                requests: { cpu: 100m, memory: 384Mi }
+                limits: { memory: 1Gi }
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: ingest-mrms
+spec:
+  schedule: "*/5 * * * *"
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 120
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 270
+      template:
+        metadata:
+          labels: { app: ingest-mrms }
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: worker
+              image: floodalley-app
+              args: ["ingest", "mrms"]
+              envFrom: [{ secretRef: { name: floodalley-env } }]
+              env:
+                - name: FLOODALLEY_DATABASE_URL
+                  value: postgresql://floodalley:floodalley@postgres:5432/floodalley
+                - name: FLOODALLEY_S3_ENDPOINT_URL
+                  value: http://minio:9000
+                - name: FLOODALLEY_MLFLOW_TRACKING_URI
+                  value: http://mlflow:5000
+              resources:
+                requests: { cpu: 200m, memory: 768Mi }
+                limits: { memory: 1536Mi }
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: ingest-nwps
+spec:
+  schedule: "10 6 * * *" # daily; thresholds change rarely
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 300
+      template:
+        metadata:
+          labels: { app: ingest-nwps }
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: worker
+              image: floodalley-app
+              args: ["ingest", "nwps"]
+              envFrom: [{ secretRef: { name: floodalley-env } }]
+              env:
+                - name: FLOODALLEY_DATABASE_URL
+                  value: postgresql://floodalley:floodalley@postgres:5432/floodalley
+                - name: FLOODALLEY_S3_ENDPOINT_URL
+                  value: http://minio:9000
+                - name: FLOODALLEY_MLFLOW_TRACKING_URI
+                  value: http://mlflow:5000
+              resources:
+                requests: { cpu: 100m, memory: 384Mi }
+                limits: { memory: 1Gi }
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: freshness
+spec:
+  schedule: "*/15 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 5 # failures ARE the alert — keep them visible
+  jobTemplate:
+    spec:
+      backoffLimit: 0 # stale data won't fix itself by retrying the check
+      activeDeadlineSeconds: 60
+      template:
+        metadata:
+          labels: { app: freshness }
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: check
+              image: floodalley-app
+              args: ["freshness"]
+              envFrom: [{ secretRef: { name: floodalley-env } }]
+              env:
+                - name: FLOODALLEY_DATABASE_URL
+                  value: postgresql://floodalley:floodalley@postgres:5432/floodalley
+                - name: FLOODALLEY_S3_ENDPOINT_URL
+                  value: http://minio:9000
+                - name: FLOODALLEY_MLFLOW_TRACKING_URI
+                  value: http://mlflow:5000
+              resources:
+                requests: { cpu: 50m, memory: 256Mi }
+                limits: { memory: 512Mi }

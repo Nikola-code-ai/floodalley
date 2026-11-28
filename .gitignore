@@ -35,3 +35,7 @@ dist/
 .idea/
 .vscode/
 .DS_Store
+
+# generated k8s artifacts
+infra/k8s/overlays/local/endpoints.yaml
+infra/k8s/overlays/local/.env.k8s

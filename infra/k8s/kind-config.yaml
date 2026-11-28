@@ -1,0 +1,12 @@
+# kind cluster for local Kubernetes work (M6).
+# The API Service is NodePort 30080; this maps it to http://localhost:8088
+# (8010 is the bare-metal `make api`; 8000/9001 are taken by other apps on this host).
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: floodalley
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      - containerPort: 30080
+        hostPort: 8088
+        protocol: TCP

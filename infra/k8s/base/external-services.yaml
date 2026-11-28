@@ -1,0 +1,40 @@
+# Selector-less Services: stable in-cluster DNS names (postgres, minio, mlflow)
+# whose actual endpoints are supplied per environment —
+#   local overlay: Endpoints objects pointing at the docker-compose stack on the host
+#   azure overlay (M9): ExternalName/private endpoints for managed services.
+# Pods only ever know the names; swapping environments never touches workloads.
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+spec:
+  ports:
+    - port: 5432
+      targetPort: 5432
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: minio
+spec:
+  ports:
+    - port: 9000
+      targetPort: 9000
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mlflow
+spec:
+  ports:
+    - port: 5000
+      targetPort: 5000
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis
+spec:
+  ports:
+    - port: 6379
+      targetPort: 6379

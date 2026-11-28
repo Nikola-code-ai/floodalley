@@ -3,6 +3,41 @@
 Short entries, added whenever a new concept enters the project: what it is, why we used
 it here, one pitfall. Newest on top.
 
+## CronJobs are the ops unit; a failing check is an alert — 2026-11-28
+**What:** each ingest worker is a K8s CronJob (`concurrencyPolicy: Forbid`,
+`backoffLimit`, `activeDeadlineSeconds`); the freshness check is a CronJob whose
+non-zero exit makes a *visible failed Job* — alerting with zero alerting infra.
+**Why here:** the M2 watermark design pays off: killed/overlapping/rerun jobs are
+safe, so K8s can treat workers as disposable. We watched it degrade partially in real
+time: MinIO full → MRMS jobs fail → freshness says `mrms/* STALE` while NWS stays OK.
+**Pitfall:** `backoffLimit: 0` on the freshness job on purpose — retrying a staleness
+check can't make data fresher, it only hides the failed Job you wanted to see.
+
+## Services without selectors — 2026-11-28
+**What:** a Service with no pod selector gets its backends from a hand-written
+Endpoints object. Pods use one DNS name (`postgres`) in every environment; only the
+Endpoints change (local: the host's docker gateway IP; Azure: managed endpoints).
+**Why here:** workloads stay identical from kind to AKS — the environment overlay
+swaps plumbing, never app config.
+**Pitfall #1:** address family. The kind docker network is dual-stack and
+`IPAM.Config[0]` was the *IPv6* gateway; an IPv6 endpoint behind an IPv4 ClusterIP =
+"connection refused" with zero hints. Select the IPv4 gateway explicitly.
+**Pitfall #2:** our Settings use `env_prefix="FLOODALLEY_"` — the pods' unprefixed
+`DATABASE_URL` was silently ignored (so was the unprefixed `USGS_API_KEY` in `.env`!).
+Config has exactly one spelling; "silently ignored" is the worst failure mode, so
+prefer startup logs that print which config source won.
+
+## Container image size is a budget — 2026-11-28
+**What:** the app image hit **7.6 GB** from two compounding mistakes: a stale
+`uv.lock` still listing pyspark as a core dep (moving it to an extra in pyproject
+does nothing until `uv lock` runs), and a second full `uv sync` layer re-linking the
+whole venv (~3 GB duplicated). Fixed: lock regenerated + final layer is
+`uv pip install --no-deps .` → 2.9 GB.
+**Why here:** a 7.6 GB image filled the disk via tripling (docker + load tar + inside
+the kind node) and took MinIO down with it — image bloat is an *operational* failure.
+**Pitfall:** `docker history <image>` is the five-second diagnosis: one fat layer =
+one guilty RUN instruction.
+
 ## Forecast verification: POD, FAR, CSI — 2026-11-28
 **What:** the NWS trio for yes/no event forecasts. POD = detected events / all events;
 FAR = false alarm runs / all alarm runs; CSI = hits / (hits + misses + false alarms) —

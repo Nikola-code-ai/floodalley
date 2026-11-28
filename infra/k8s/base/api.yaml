@@ -1,0 +1,53 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  labels: { app: api }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: api }
+  template:
+    metadata:
+      labels: { app: api }
+    spec:
+      containers:
+        - name: api
+          image: floodalley-app
+          args: ["api", "--host", "0.0.0.0", "--port", "8000", "--no-reload"]
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - secretRef: { name: floodalley-env }
+          env:
+            - name: FLOODALLEY_DATABASE_URL
+              value: postgresql://floodalley:floodalley@postgres:5432/floodalley
+            - name: FLOODALLEY_S3_ENDPOINT_URL
+              value: http://minio:9000
+            - name: FLOODALLEY_MLFLOW_TRACKING_URI
+              value: http://mlflow:5000
+            - name: FLOODALLEY_REDIS_URL
+              value: redis://redis:6379/0
+          readinessProbe:
+            httpGet: { path: /healthz, port: 8000 }
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /healthz, port: 8000 }
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          resources:
+            requests: { cpu: 100m, memory: 512Mi }
+            limits: { memory: 1Gi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+spec:
+  type: NodePort
+  selector: { app: api }
+  ports:
+    - port: 8000
+      targetPort: 8000
+      nodePort: 30080

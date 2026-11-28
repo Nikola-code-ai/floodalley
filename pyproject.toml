@@ -24,12 +24,15 @@ dependencies = [
     "eccodes>=2.50.1",
     "psycopg[binary]>=3.3.9",
     "eccodeslib>=2.50.0.34",
-    "pyspark>=4.2.0",
-    "delta-spark>=4.4.1",
     "shapely>=2.2.0",
     "deltalake>=1.7.0",
     "mlflow-skinny>=3.18.0",
 ]
+
+[project.optional-dependencies]
+# batch-only: the Spark feature pipeline. Kept out of the runtime container image
+# (API + ingest CronJobs never import it); dev and CI install with --extra spark.
+spark = ["pyspark>=4.2.0", "delta-spark>=4.4.1"]
 
 [project.scripts]
 floodalley = "floodalley.cli:main"
