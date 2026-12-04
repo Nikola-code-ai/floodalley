@@ -18,6 +18,8 @@ jobs:
       - run: uv run ruff check .
       - run: uv run mypy
       - run: uv run pytest
+      # assistant golden set (offline mode: no API key, no network) — guardrails gate CI
+      - run: uv run floodalley assistant eval
 
   web:
     runs-on: ubuntu-latest
@@ -33,4 +35,3 @@ jobs:
       - run: npm ci
       - run: npm run build
 
-  # image builds join the pipeline at M6, the assistant golden eval at M8

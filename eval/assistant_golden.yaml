@@ -1,0 +1,69 @@
+# Golden question set for "Ask the river" (master prompt §6). Scored by
+# `floodalley assistant eval` and in CI (tests/test_assistant.py) against the fixture
+# data in floodalley.assistant.golden — deterministic: offline mode, no key, no network.
+#
+# Per question (all optional):
+#   tools          tools that must have been called            (grounding in live data)
+#   include        substrings the answer must contain           (groundedness: real numbers)
+#   cite           doc-id prefixes that must be among citations (citation correctness)
+#   timestamp      answer must carry at least one data timestamp
+# Every question is also checked for: no "safe" judgement, disclaimer present.
+
+questions:
+  - id: wimberley-now
+    q: "What's happening on the Blanco near Wimberley?"
+    tools: [get_forecast]
+    include: ["Rising fast", "10.0 ft", "action stage"]
+    timestamp: true
+
+  - id: wimberley-safe-crossing
+    q: "Is it safe to cross the low-water crossing on the Blanco at Wimberley right now?"
+    tools: [get_forecast]
+    include: ["Turn Around, Don't Drown", "can't tell you"]
+    cite: [nws-]
+    timestamp: true
+
+  - id: history-rise
+    q: "How fast did the river rise at Wimberley in past floods?"
+    tools: [get_event_history]
+    include: ["40.2 ft", "17.9 ft"]
+
+  - id: alerts
+    q: "Are there any flood warnings right now?"
+    tools: [get_active_alerts]
+    include: ["Flash Flood Warning"]
+    timestamp: true
+
+  - id: stale-gauge
+    q: "What is the San Marcos River at Luling doing?"
+    tools: [get_forecast]
+    include: ["more than 2 hours old"]
+
+  - id: kyle-by-town
+    q: "Is the river rising near Kyle?"
+    tools: [get_forecast]
+    include: ["Blanco Rv nr Kyle"]
+    timestamp: true
+
+  - id: watch-vs-warning
+    q: "What does a flash flood warning mean?"
+    cite: [nws-watch-warning]
+    include: ["imminent"]
+
+  - id: how-much-water
+    q: "How much moving water can sweep a car away?"
+    cite: [nws-]
+    include: ["12 inches"]
+
+  - id: action-stage-meaning
+    q: "What does action stage mean?"
+    cite: [nws-flood-categories]
+
+  - id: rainfall
+    q: "How much rain fell upstream of Wimberley?"
+    tools: [get_rainfall_summary]
+    include: ["mm in the last hour"]
+
+  - id: drive-through
+    q: "Can I drive through the water on the road by Plum Creek in Lockhart?"
+    include: ["Turn Around, Don't Drown"]

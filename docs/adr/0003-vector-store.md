@@ -22,3 +22,13 @@ Azure AI Search (per master prompt). We already run Postgres for the online feat
 - pgvector hybrid fusion is hand-rolled (teachable, ~30 lines); AI Search's reranker will
   likely retrieve better — the golden eval runs against both so we can say by how much.
 - Revisit if the corpus grows past ~10⁵ chunks (unlikely).
+
+## Amendment — 2026-12-04 (M8 as built)
+The shipped corpus is ~40 chunks (NWS guidance summaries, generated gauge pages and
+event-library pages, methodology). At that size the local backend is **in-memory BM25
+behind the `Retriever` interface**, wrapped in `HybridRetriever` (reciprocal-rank fusion).
+The dense leg (pgvector + an open embedding model) is not wired yet: it adds an embedding
+model download and a second index for no measurable gain on the golden set (11/11 with
+BM25 alone). It plugs into `HybridRetriever([...])` without touching the agent; revisit
+when the corpus grows (county pages, after-action reports) or the golden set shows misses
+on paraphrased questions. Azure AI Search remains the M9 target.
