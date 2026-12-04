@@ -15,14 +15,14 @@ from __future__ import annotations
 import logging
 from collections.abc import Iterator
 
-import pandas as pd
-from pyspark.sql import DataFrame, SparkSession
+from pyspark.sql import Column, DataFrame, SparkSession
 from pyspark.sql import functions as F
 from pyspark.sql import types as T
 from pyspark.sql.window import Window
 
 from floodalley.common.config import AoiConfig, Settings
 from floodalley.features.basins import MEMBERSHIP_PATH
+from floodalley.features.gauge_grid import resample_site
 
 log = logging.getLogger(__name__)
 
@@ -50,31 +50,6 @@ def _raw(settings: Settings, name: str) -> str:
     return f"s3a://{settings.raw_bucket}/{name}"
 
 
-def _resample_one_site(pdf: pd.DataFrame) -> pd.DataFrame:
-    """Pandas per site: pivot params to columns on a regular 15-min grid.
-
-    Bucket mean absorbs 5-min sites and odd offsets; forward-fill bridges short
-    telemetry gaps (max 1 h) and never crosses real outages.
-    """
-    site = pdf["site"].iloc[0]
-    out = {}
-    for code, col in (("00065", "stage_ft"), ("00060", "discharge_cfs")):
-        series = (
-            pdf[pdf.parameter_code == code]
-            .set_index("ts")["value"]
-            .sort_index()
-            .resample("15min")
-            .mean()
-        )
-        out[col] = series.ffill(limit=4)
-    res = pd.DataFrame(out)
-    res = res.dropna(how="all")
-    res.index.name = "ts"
-    res = res.reset_index()
-    res.insert(0, "site", site)
-    return res
-
-
 def build_gauge_15min(spark: SparkSession, settings: Settings) -> DataFrame:
     raw = (
         spark.read.option("recursiveFileLookup", "true")
@@ -85,7 +60,14 @@ def build_gauge_15min(spark: SparkSession, settings: Settings) -> DataFrame:
         .groupBy("site", "parameter_code", "ts")
         .agg(F.median("value").alias("value"))
     )
-    grid = raw.groupBy("site").applyInPandas(_resample_one_site, schema=GAUGE_15MIN_SCHEMA)
+    # group by site AND year: a whole-site group is up to 40 years of 5-min readings in
+    # ONE pandas frame (~GBs for the long-record gauges) and OOM-killed the build on a
+    # 4 GB budget. The only cost: the 1 h forward-fill can't bridge a New Year gap.
+    grid = (
+        raw.withColumn("y", F.year("ts"))
+        .groupBy("site", "y")
+        .applyInPandas(resample_site, schema=GAUGE_15MIN_SCHEMA)
+    )
     out = _curated(settings, "gauge_15min")
     (
         grid.withColumn("year", F.year("ts"))
@@ -137,7 +119,20 @@ def build_training(spark: SparkSession, settings: Settings) -> DataFrame:
     gauge = spark.read.format("delta").load(_curated(settings, "gauge_15min"))
     rain = spark.read.format("delta").load(_curated(settings, "basin_rain_hourly"))
 
-    # --- rolling rain features on the (sparse, zero-implied) hourly series ---
+    # --- densify: basin_rain_hourly only has WET hours. Windows over the sparse series
+    # were right, but the join below then found no row for a dry hour and zero-filled
+    # every window — so rain_3h..rain_30d read 0 the moment rain stopped, exactly when
+    # rivers rise. A dense hourly calendar (dry hour = explicit 0) fixes both. ---
+    span = rain.agg(F.min("ts").alias("t0"), F.max("ts").alias("t1"))
+    calendar = span.select(F.explode(F.sequence("t0", "t1", F.expr("INTERVAL 1 HOUR"))).alias("ts"))
+    sites = rain.select("site").distinct()
+    rain = (
+        sites.crossJoin(calendar)
+        .join(rain, ["site", "ts"], "left")
+        .fillna(0.0, subset=["rain_mm", "max_cell_mm"])
+    )
+
+    # --- rolling rain features on the dense hourly series ---
     sec = F.unix_timestamp("ts")
     w_site = Window.partitionBy("site").orderBy(sec)
     rain_feat = rain
@@ -161,17 +156,28 @@ def build_training(spark: SparkSession, settings: Settings) -> DataFrame:
         + [f"rain_{h}h_mm" for h in RAIN_WINDOWS_H]
         + [f"rain_{d}d_mm" for d in ANTECEDENT_D]
     )
-    feat = feat.fillna(0.0, subset=rain_cols)  # no hourly row = dry hour
+    feat = feat.fillna(0.0, subset=rain_cols)  # only outside the radar archive span
 
     # --- stage history features and multi-horizon targets ---
+    # The grid has holes (outages are dropped, not filled), so lag/lead by k rows is
+    # only k*15 min when the timestamps say so — otherwise a target could be a stage
+    # read days after an outage. Off-grid offsets become null.
     w_rows = Window.partitionBy("site").orderBy("ts")
+    t = F.unix_timestamp("ts")
+
+    def _shifted(k: int) -> Column:
+        other = F.lag("ts", k) if k > 0 else F.lead("ts", -k)
+        value = F.lag("stage_ft", k) if k > 0 else F.lead("stage_ft", -k)
+        on_grid = F.abs(t - F.unix_timestamp(other.over(w_rows))) == abs(k) * 900
+        return F.when(on_grid, value.over(w_rows))
+
     for k in STAGE_LAG_STEPS:
-        feat = feat.withColumn(f"stage_lag{k * 15}m", F.lag("stage_ft", k).over(w_rows))
+        feat = feat.withColumn(f"stage_lag{k * 15}m", _shifted(k))
     feat = feat.withColumn(
         "stage_rise_1h_ft", F.col("stage_ft") - F.col("stage_lag60m")
     ).withColumn("sin_doy", F.sin(F.dayofyear("ts") * (2 * 3.141592653589793 / 365.25)))
     for k in TARGET_STEPS:
-        feat = feat.withColumn(f"target_stage_{k * 15}m", F.lead("stage_ft", k).over(w_rows))
+        feat = feat.withColumn(f"target_stage_{k * 15}m", _shifted(-k))
 
     # rows must have a current stage and at least the 3h-lag history, and must not
     # predate the radar archive — zero-filled rain there would mean "no data", not "dry"

@@ -6,6 +6,8 @@ excluded correctly — never read a Delta table as bare Parquet globs.
 
 from __future__ import annotations
 
+from typing import Any
+
 import pandas as pd
 from deltalake import DeltaTable
 
@@ -28,11 +30,17 @@ def load_delta(
     name: str,
     columns: list[str] | None = None,
     sites: list[str] | None = None,
+    years: list[int] | None = None,
 ) -> pd.DataFrame:
     dt = DeltaTable(
         f"s3://{settings.curated_bucket}/{name}", storage_options=_storage_options(settings)
     )
-    partitions = [("site", "in", sites)] if sites else None
+    filters: list[tuple[str, str, Any]] = []
+    if sites:
+        filters.append(("site", "in", sites))
+    if years:  # only for tables partitioned by year (gauge_15min, training)
+        filters.append(("year", "in", [str(y) for y in years]))
+    partitions = filters or None
     df: pd.DataFrame = dt.to_pandas(columns=columns, partitions=partitions)
     return df
 

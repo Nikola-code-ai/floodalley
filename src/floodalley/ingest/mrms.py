@@ -115,8 +115,10 @@ def sync(
             product_dir = PRODUCTS[alias]
             wm = db.get_watermark(conn, "mrms", alias)
             dates = {now}
-            if wm is None or wm.date() != now.date():
-                dates.add(now)  # keys exist per-day; fresh start only looks at today
+            if wm is not None and wm.date() != now.date():
+                # keys are listed per day: after midnight, finish yesterday's files too
+                # (fresh start: today only)
+                dates.add(wm)
             new = sorted(
                 k
                 for d in dates

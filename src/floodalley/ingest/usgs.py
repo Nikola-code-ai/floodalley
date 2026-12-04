@@ -34,6 +34,7 @@ class UsgsClient:
         if settings.usgs_api_key:
             headers["X-Api-Key"] = settings.usgs_api_key
         self._http = httpx.Client(headers=headers, timeout=60.0, follow_redirects=True)
+        self._series: dict[tuple[str, str], str | None] = {}
 
     def _get(self, url: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
         for attempt in range(6):
@@ -45,7 +46,9 @@ class UsgsClient:
                 time.sleep(wait)
                 continue
             if resp.status_code in (429, 502, 503, 504):
-                wait = float(resp.headers.get("Retry-After", 2 ** (attempt + 1)))
+                # cap: a server is free to send Retry-After 3600; honoring it verbatim
+                # parked one backfill for 90+ minutes per attempt
+                wait = min(float(resp.headers.get("Retry-After", 2 ** (attempt + 1))), 900.0)
                 log.warning("USGS %s -> %s, backing off %.0fs", url, resp.status_code, wait)
                 time.sleep(wait)
                 continue
@@ -85,8 +88,44 @@ class UsgsClient:
             params = None  # the next-link carries its own query string
             time.sleep(0.3)
 
+    def reference_series(self, site: str, parameter_code: str) -> str | None:
+        """The ONE instantaneous time series to follow for a site/parameter.
+
+        Some gauges publish two stage series on different datums at once (verified:
+        08170950 Fischer gained a second series in Dec 2023 reading ~18.3 ft higher, and
+        the readings interleave). Blending them made the 15-min grid flip 3 ft <-> 21 ft.
+        Rule: the earliest-started instantaneous series — continuous with the historical
+        record, and the datum the NWS thresholds were set on. Cached per client.
+        """
+        key = (site, parameter_code)
+        if key not in self._series:
+            data = self._get(
+                f"{BASE}/collections/time-series-metadata/items",
+                {"f": "json", "monitoring_location_id": f"USGS-{site}",
+                 "parameter_code": parameter_code},
+            )  # fmt: skip
+            inst = [
+                f["properties"]
+                for f in data.get("features", [])
+                if f["properties"].get("computation_identifier") == "Instantaneous"
+            ]
+            inst.sort(key=lambda p: p.get("begin") or "9999")
+            self._series[key] = str(inst[0]["id"]) if inst else None
+        return self._series[key]
+
     def close(self) -> None:
         self._http.close()
+
+
+def keep_reference(client: UsgsClient, props: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Drop readings from non-reference series (see UsgsClient.reference_series)."""
+    out = []
+    for p in props:
+        site = str(p.get("monitoring_location_id", "")).replace("USGS-", "")
+        ref = client.reference_series(site, str(p.get("parameter_code")))
+        if ref is None or p.get("time_series_id") in (None, ref):
+            out.append(p)
+    return out
 
 
 def _to_rows(
@@ -116,6 +155,7 @@ def sync_latest(settings: Settings, aoi: AoiConfig) -> int:
             db.ensure_schema(conn)
             for gauge in aoi.gauges:
                 props = [p for p in client.latest(gauge.site) if p.get("parameter_code") in PARAMS]
+                props = keep_reference(client, props)
                 rows = _to_rows(props)
                 # two stage sensors at some sites -> keep the newest per parameter
                 newest: dict[str, tuple[str, str, datetime, float | None, str | None]] = {}
@@ -138,7 +178,8 @@ def backfill_site_year(client: UsgsClient, settings: Settings, site: str, year: 
     end = datetime(year + 1, 1, 1, tzinfo=UTC)
     frames: list[pd.DataFrame] = []
     for pc in PARAMS:
-        for page in client.iter_continuous(site, pc, start, end):
+        for raw_page in client.iter_continuous(site, pc, start, end):
+            page = keep_reference(client, raw_page)
             frames.append(
                 pd.DataFrame(
                     [
@@ -149,6 +190,7 @@ def backfill_site_year(client: UsgsClient, settings: Settings, site: str, year: 
                             "value": p.get("value"),
                             "unit": p.get("unit_of_measure"),
                             "qualifiers": ",".join(p.get("qualifier") or []),
+                            "time_series_id": p.get("time_series_id"),
                         }
                         for page_props in [page]
                         for p in page_props
@@ -159,7 +201,9 @@ def backfill_site_year(client: UsgsClient, settings: Settings, site: str, year: 
         return 0
     df = pd.concat(frames, ignore_index=True)
     df["ts"] = pd.to_datetime(df["ts"], utc=True, format="ISO8601")
-    df["value"] = pd.to_numeric(df["value"], errors="coerce")
+    # astype: to_numeric downcasts an all-integer year (pre-2007 whole-cfs telemetry)
+    # to int64, and one int64 file breaks Spark's schema inference over the whole zone
+    df["value"] = pd.to_numeric(df["value"], errors="coerce").astype("float64")
     df = df.sort_values("ts").drop_duplicates(["site", "parameter_code", "ts"])
     rawzone.write_parquet(df, f"usgs/iv/site={site}/year={year}/data.parquet", settings)
     return len(df)
