@@ -48,3 +48,31 @@ explicit `env` entries override anything from the generated Secret (`env` beats
 Two hard-won rules: regenerate `uv.lock` after moving deps to extras (a stale lock
 reinstalls them silently), and never run a second full `uv sync` in a later layer —
 it re-links the entire venv and duplicates ~3 GB into the image (observed 7.6 GB).
+
+## Serving the whole product (2026-12-04)
+
+The API pod now serves **everything** from one origin: `/api/*` (gauge status + ONNX
+nowcasts, alerts, rain, events, assistant), `/healthz` for the probes, and the built SPA
+(`web/dist`, including the static replay bundles). `scripts/k8s-local.sh` builds the SPA,
+bakes it plus `models/nowcast` and the assistant corpus into the image, installs
+metrics-server (with `--kubelet-insecure-tls`, kind's kubelet certs are self-signed),
+and kicks off a first `online-refresh` job so the map has forecasts immediately.
+
+New objects:
+- **CronJob `online-refresh`** (every 10 min): live USGS + MRMS → model inputs in Postgres
+  (`online_features`). The freshness check alerts if it stops (`online/features`, 45 min).
+- **HPA `api`**: CPU target 70% of a 250m request, 1–3 replicas, 2-minute scale-down
+  stabilization.
+
+### Load test (`make loadtest`, 16 concurrent clients, 45 s, laptop + kind)
+| | |
+|---|---|
+| Requests | 62,915 (≈1,400 req/s), 0 errors |
+| Latency | p50 6 ms · p90 26 ms · p99 57 ms · max 800 ms |
+| HPA | CPU 192% of request within ~1 min → scaled **1 → 3** pods; back to 26% after the test |
+
+Caveat: `/api/gauges` caches its assembled response for 30 s (inputs change every 10 min),
+so this measures the serving path, not per-request ONNX cost. A single uncached call
+(Postgres read + 14 ONNX inferences + status logic) measured p50 8 ms / p90 10 ms
+in-process on this laptop — the model is small enough that caching is about Postgres
+load, not inference.

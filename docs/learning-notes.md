@@ -3,6 +3,114 @@
 Short entries, added whenever a new concept enters the project: what it is, why we used
 it here, one pitfall. Newest on top.
 
+## Guardrails are code, not prompt text — 2026-12-04
+**What:** the assistant's life-safety rules ("never say safe", flag stale data, always cite
+and disclaim) are enforced by a post-processor that rewrites every answer, LLM or not.
+**Why here:** a system prompt *asks* the model; a guardrail *guarantees*. The golden set
+(`eval/assistant_golden.yaml`) runs in CI in a deterministic offline mode, so the
+guarantees are tested on every push without an API key or network.
+**Pitfall:** our first refusal sentence contained the word "safe" itself ("can't tell you
+… is safe") — the guardrail tripped on its own output and duplicated it. Test the
+guardrail's own strings against the guardrail.
+
+## BM25 + Reciprocal Rank Fusion — 2026-12-04
+**What:** BM25 scores documents by term overlap, weighting rare terms up and long documents
+down. RRF merges ranked lists from several retrievers with `sum 1/(60 + rank)` — no score
+calibration needed between, say, keyword and vector search.
+**Why here:** the corpus is a few dozen chunks; an in-memory BM25 behind a `Retriever`
+interface is honest engineering, and `HybridRetriever` is where a dense retriever
+(pgvector locally, Azure AI Search later) plugs in without touching the agent.
+**Pitfall:** retrieval ranks *passages*, not answers — quoting a passage's first sentence
+missed "12 inches" twice; pick the sentence that overlaps the question.
+
+## One series per gauge: datums and interleaved sensors — 2026-12-04
+**What:** USGS can publish two instantaneous stage series for one gauge. At 08170950
+(Fischer) a second series added Dec 2023 reads ~18.3 ft higher (different datum), and the
+two report at alternating timestamps. Our "median per timestamp" merge couldn't help —
+each timestamp had one value — so the 15-min grid flipped 3 ft ↔ 21 ft every step.
+**Why here:** it poisoned 3 training years, the 2025 test year and the live feed, and it
+showed up only as "persistence MAE is 0.3 ft overall but 0.06 ft inside floods" — a
+metric that made no physical sense. Fix: follow the earliest-started instantaneous series
+(`UsgsClient.reference_series`) in backfill, latest and online paths.
+**Pitfall:** never merge sensor streams without their IDs. Store `time_series_id` in the
+raw zone; a 2-line "jump out and straight back" detector found every affected site-year.
+
+## Sparse time series + windows + joins = silent zeros — 2026-12-04
+**What:** `basin_rain_hourly` stores wet hours only. Windows over it were right, but the
+15-min join then found no row for a dry hour and `fillna(0)` zeroed *every* window —
+`rain_3h` … `rain_30d` read 0 the moment rain stopped, exactly when rivers rise.
+**Why here:** the fix is a dense hourly calendar (`sequence(t0, t1, interval 1 hour)`
+crossJoined with sites) before windowing. 100% of dry hours now carry their antecedent
+rain. The online path uses the same dense-window semantics (`online.rain_windows`).
+**Pitfall:** "zero-implied" storage is great until something left-joins against it. Test
+the hour *after* rain stops — that's the case that matters.
+
+## Quantile (pinball) loss and exceedance probabilities — 2026-12-04
+**What:** pinball loss `max(q·e, (q−1)·e)` trains an output to be the q-th quantile. One
+head predicts P10/P50/P90 for 5 lead times; P(stage > threshold) comes from a split-normal
+fit through the three quantiles (`models.features.exceedance_probability`).
+**Why here:** flash floods are skewed — a forecast must say "probably 9 ft, possibly 14".
+A band + probability is what lets the UI say "40% chance of reaching action stage".
+**Pitfall:** separately-trained quantiles can cross (P90 < P50). Sort them before use,
+and check calibration (reliability table, Brier) — a probability nobody calibrated is
+just a number.
+
+## The served artifact is the scored artifact — 2026-12-04
+**What:** training exports the LSTM to ONNX, and the *ONNX file* — through ONNX Runtime,
+the same code path the API uses — is what the harness scores and what replay bundles
+are built with. Parity test at export: max |torch − onnx| ≈ 3e-8.
+**Why here:** "the model we evaluated" and "the model users see" can drift apart through
+export bugs, opset quirks or preprocessing differences. One artifact removes the gap.
+**Pitfall:** the TorchScript exporter is deprecated; torch 2.15 uses the dynamo exporter,
+which needs `onnxscript` and `dynamic_shapes` (not `dynamic_axes`) for a variable batch.
+
+## Train/serve skew and one feature implementation — 2026-12-04
+**What:** skew = features computed differently in training (Spark, batch) and serving
+(Python, online). We share the code instead: `features.gauge_grid.resample_site` runs
+inside Spark's `applyInPandas` AND in the online job; `models.features.engineer` builds
+model inputs for training, evaluation, replay and serving alike.
+**Why here:** an online feature store (Postgres `online_features`, refreshed by a
+CronJob) keeps the API cheap — one row per gauge, then ONNX.
+**Pitfall:** the feature code is shared but the *inputs* aren't: realtime MRMS writes only
+wet hours, so "no file" means dry only after realtime ingestion verifiably started. We
+persist that start time and expose `rain_hours_covered` instead of guessing.
+
+## Memory caps: cgroups via systemd-run — 2026-12-04
+**What:** `systemd-run --user --scope -p MemoryMax=4G -p CPUQuota=200% <cmd>` runs a
+command in its own cgroup. Over the cap, the kernel OOM-kills *that job*, not the desktop.
+**Why here:** a 6-thread Spark build froze the laptop (kind + Penpot + containers already
+held 10 of 15 GB). Capped, the next attempt was cleanly killed — which exposed the real
+bug: whole-site `applyInPandas` groups (40 years of 5-min data). Site-*year* groups fixed it.
+**Pitfall:** page cache counts toward `MemoryCurrent` — a job sitting "at the cap" may be
+fine. Also: MinIO refuses writes below its minimum free-disk threshold (HTTP 507) — at
+1.3% free the build failed with "Storage backend has reached its minimum free drive".
+
+## Parquet schema is per-file; Spark infers from one — 2026-11-29
+**What:** the full-history rebuild died with `SchemaColumnConvertNotSupportedException:
+column [value], physicalType: DOUBLE, logicalType: bigint`. 21 of 297 raw files (dry
+1990s–2000s years at the two long-record sites) had `value` as int64: a year where
+every reading is a whole number makes `pd.to_numeric` infer int64, and pyarrow writes
+what pandas hands it. Spark infers the zone's schema from a sample file, then the
+vectorized reader refuses to reconcile int64 vs double at read time.
+**Why here:** our raw zone is append-only across *years of ingestion runs* — the
+schema is a contract between files written months apart, so the writer must pin dtypes
+(`.astype("float64")`), not trust inference on each batch's happened-to-be values.
+**Pitfall:** the error only fires when a mixed pair lands in one scan, so it passes on
+subsets (our 2-site era) and detonates later. `pq.read_schema` on every file footer is
+a cheap full-zone audit — seconds for hundreds of files, no data read.
+**What:** the gauge backfill went 90 min with no new watermark. Three reads told the
+story without touching the process: `/proc/<pid>/status` (State: S), `/proc/<pid>/wchan`
+(`hrtimer_nanosleep` = it's in `time.sleep()`), and a 20 s `ps -o cputime` delta of
+zero (so a *long* sleep, not short page-pause sleeps). `ss -tnp` showed one idle
+keep-alive to the USGS API — connected, waiting, not hung on a read.
+**Why here:** our client trusts the 429 `Retry-After` header verbatim with no cap, so
+a throttled bulk query can legally sleep the process for an hour per attempt. Alive +
+asleep + idle socket = "waiting out a backoff", which is let-it-run, not restart.
+**Pitfall:** restarting a process that is politely backing off turns one slow client
+into a rude one — you re-trigger the rate limiter from zero and lose the position the
+watermark hadn't saved yet. Diagnose sleep vs. deadlock first; cap `Retry-After`
+(e.g. `min(wait, 900)`) so one header can't park a job for hours.
+
 ## CronJobs are the ops unit; a failing check is an alert — 2026-11-28
 **What:** each ingest worker is a K8s CronJob (`concurrencyPolicy: Forbid`,
 `backoffLimit`, `activeDeadlineSeconds`); the freshness check is a CronJob whose
