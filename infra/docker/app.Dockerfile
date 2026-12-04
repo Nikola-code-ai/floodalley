@@ -16,6 +16,12 @@ RUN uv sync --frozen --no-dev --no-install-project
 COPY README.md ./
 COPY src ./src
 COPY configs ./configs
+# runtime assets: the ONNX nowcast model, the assistant corpus + golden set, and the
+# built SPA (scripts/k8s-local.sh runs `npm run build` first) — one image, one origin
+COPY models ./models
+COPY corpus ./corpus
+COPY eval ./eval
+COPY web/dist ./web/dist
 # install ONLY the project itself: a second full `uv sync` re-links the whole venv,
 # which duplicates ~3 GB into this layer (observed: a 7.6 GB image)
 RUN uv pip install --no-deps .

@@ -37,8 +37,8 @@ spec:
             initialDelaySeconds: 10
             periodSeconds: 30
           resources:
-            requests: { cpu: 100m, memory: 512Mi }
-            limits: { memory: 1Gi }
+            requests: { cpu: 250m, memory: 512Mi }  # HPA percentages are of the request
+            limits: { cpu: "1", memory: 1Gi }
 ---
 apiVersion: v1
 kind: Service

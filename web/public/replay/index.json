@@ -1,0 +1,20 @@
+{
+ "events": [
+  {
+   "id": "memorial-day-2015",
+   "title": "Memorial Day flood",
+   "subtitle": "Blanco River, May 23-25, 2015",
+   "start": "2015-05-23T12:00:00Z",
+   "end": "2015-05-25T12:00:00Z",
+   "blurb": "Overnight storms over the upper Blanco basin sent the river at Wimberley from about 5 ft to a 40.2 ft crest within hours (USGS 15-min record)."
+  },
+  {
+   "id": "halloween-2015",
+   "title": "Halloween flood",
+   "subtitle": "Blanco & San Marcos, Oct 30-31, 2015",
+   "start": "2015-10-30T00:00:00Z",
+   "end": "2015-10-31T18:00:00Z",
+   "blurb": "Five months after Memorial Day, heavy rain over the basins pushed the Blanco at Wimberley to a 26.5 ft crest (USGS 15-min record)."
+  }
+ ]
+}

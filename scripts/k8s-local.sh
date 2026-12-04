@@ -39,6 +39,16 @@ EOF
 echo "==> secret env (from .env, minus comments/blanks)"
 grep -E '^[A-Za-z_]+=' .env > "$OVERLAY/.env.k8s" || true
 
+echo "==> metrics-server (HPA needs CPU metrics; kind's kubelet certs are self-signed)"
+if ! kubectl -n kube-system get deployment metrics-server >/dev/null 2>&1; then
+  kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/latest/download/components.yaml
+  kubectl -n kube-system patch deployment metrics-server --type=json \
+    -p='[{"op":"add","path":"/spec/template/spec/containers/0/args/-","value":"--kubelet-insecure-tls"}]'
+fi
+
+echo "==> build the web app (served by the API pod from web/dist)"
+(cd web && npm ci --no-audit --no-fund && npm run build)
+
 echo "==> build + load image"
 docker build -q -f infra/docker/app.Dockerfile -t floodalley-app:dev .
 kind load docker-image floodalley-app:dev --name floodalley
@@ -48,5 +58,9 @@ kubectl apply -k "$OVERLAY"
 kubectl -n floodalley rollout restart deployment/api >/dev/null 2>&1 || true
 kubectl -n floodalley rollout status deployment/api --timeout=180s
 
-echo "==> done. API: http://localhost:8088/healthz"
+echo "==> first online-features run (otherwise the map waits for the 10-min CronJob)"
+kubectl -n floodalley delete job online-refresh-now --ignore-not-found >/dev/null
+kubectl -n floodalley create job online-refresh-now --from=cronjob/online-refresh >/dev/null
+
+echo "==> done. App: http://localhost:8088  (API health: http://localhost:8088/healthz)"
 kubectl -n floodalley get cronjobs

@@ -1,0 +1,11 @@
+.git
+.venv
+.mypy_cache
+.ruff_cache
+.pytest_cache
+data
+web/node_modules
+web/src
+**/__pycache__
+.env
+infra/k8s/overlays/local/.env.k8s

@@ -19,6 +19,7 @@ EXPECTATIONS: list[tuple[str, str, timedelta]] = [
     ("nwps", "gauges", timedelta(days=8)),
     ("mrms", "preciprate", timedelta(minutes=30)),
     ("mrms", "qpe01h", timedelta(hours=3)),
+    ("online", "features", timedelta(minutes=45)),  # model inputs behind the live map
 ]
 
 

@@ -177,3 +177,40 @@ spec:
               resources:
                 requests: { cpu: 50m, memory: 256Mi }
                 limits: { memory: 512Mi }
+---
+# Online feature path (M6/M7): live gauges + radar -> model inputs in Postgres. The API
+# reads one row per gauge and runs ONNX on request; this job does the heavy lifting.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: online-refresh
+spec:
+  schedule: "*/10 * * * *"
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 300
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 540
+      template:
+        metadata:
+          labels: { app: online-refresh }
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: worker
+              image: floodalley-app
+              args: ["online", "refresh"]
+              envFrom: [{ secretRef: { name: floodalley-env } }]
+              env:
+                - name: FLOODALLEY_DATABASE_URL
+                  value: postgresql://floodalley:floodalley@postgres:5432/floodalley
+                - name: FLOODALLEY_S3_ENDPOINT_URL
+                  value: http://minio:9000
+                - name: FLOODALLEY_MLFLOW_TRACKING_URI
+                  value: http://mlflow:5000
+              resources:
+                requests: { cpu: 100m, memory: 512Mi }
+                limits: { memory: 1536Mi }

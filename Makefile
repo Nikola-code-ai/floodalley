@@ -34,6 +34,26 @@ api: ## Run the API with reload (http://localhost:8010)
 web: ## Run the web dev server (http://localhost:5173)
 	cd web && npm install && npm run dev
 
+train: ## Train + evaluate the model ladder (LightGBM, LSTM -> ONNX), capped at 4.5 GB / 2 CPUs
+	systemd-run --user --scope -q -p MemoryMax=4500M -p CPUQuota=200% uv run floodalley train
+
+replay: ## Rebuild the historical replay bundles (web/public/replay) from the current model
+	uv run floodalley replay build
+
+online: ## One online-feature refresh (live gauges + radar -> model inputs in Postgres)
+	uv run floodalley online refresh
+
+assistant-eval: ## Golden question set for the assistant (grounding, citations, guardrails)
+	uv run floodalley assistant eval
+
+loadtest: ## 30 s load test against the kind deployment (results -> docs/k8s.md)
+	uv run python scripts/loadtest.py http://localhost:8088/api/gauges 30 16
+
+demo: ## Everything for the full local demo: compose stack + kind (API, web, CronJobs)
+	$(MAKE) dev
+	$(MAKE) k8s-up
+	@echo "Open http://localhost:8088 — Live map, Replay, and 'Ask the river'"
+
 fmt: ## Auto-format
 	uv run ruff format .
 	uv run ruff check --fix .
@@ -50,4 +70,4 @@ test: ## Run unit tests (no live API calls, ever)
 
 check: lint type test ## Everything CI runs
 
-.PHONY: help dev down nuke logs install api web fmt lint type test check
+.PHONY: help dev down nuke logs install api web fmt lint type test check train replay online assistant-eval loadtest demo k8s-up k8s-status k8s-down

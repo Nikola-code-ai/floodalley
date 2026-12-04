@@ -6,3 +6,4 @@ resources:
   - external-services.yaml
   - api.yaml
   - cronjobs.yaml
+  - hpa.yaml
