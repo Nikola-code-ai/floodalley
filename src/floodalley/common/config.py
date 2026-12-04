@@ -16,6 +16,10 @@ class GaugeConfig(BaseModel):
     name: str
     action: float | None = None  # NWS action stage, ft; None = not defined by NWPS
     flood: float | None = None  # NWS flood stage, ft
+    lat: float | None = None
+    lon: float | None = None
+    drainage_mi2: float | None = None
+    upstream: list[str] = []  # nearest gauged sites draining into this one
 
 
 class PhaseConfig(BaseModel):
@@ -60,6 +64,10 @@ class Settings(BaseSettings):
     curated_bucket: str = "curated"
     mlflow_tracking_uri: str = "http://localhost:5000"
     aoi_path: Path = Path("configs/aoi.yaml")
+    model_dir: Path = Path("models/nowcast")  # nowcast.onnx + model_meta.json
+    web_dist: Path = Path("web/dist")  # built SPA, served by the API when present
+    anthropic_api_key: str | None = None  # assistant LLM mode (ADR-0007); unset = offline
+    assistant_model: str = "claude-haiku-4-5"
 
     # polite identification on every outbound request (NWS requires it; USGS appreciates it)
     user_agent: str = "floodalley-student-project (nikolamarkovic.idea@gmail.com)"

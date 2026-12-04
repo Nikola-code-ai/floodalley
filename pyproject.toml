@@ -27,12 +27,25 @@ dependencies = [
     "shapely>=2.2.0",
     "deltalake>=1.7.0",
     "mlflow-skinny>=3.18.0",
+    "anthropic>=0.70",  # assistant LLM mode (ADR-0007); offline mode needs no key
+    "onnxruntime>=1.20",  # serving: the nowcast model runs as ONNX (ADR-0002), no torch in the image
 ]
 
 [project.optional-dependencies]
 # batch-only: the Spark feature pipeline. Kept out of the runtime container image
 # (API + ingest CronJobs never import it); dev and CI install with --extra spark.
 spark = ["pyspark>=4.2.0", "delta-spark>=4.4.1"]
+# batch-only: model training + ONNX export. CPU torch on purpose — the CUDA wheels are
+# ~4 GB and the models are small enough that CPU training takes minutes.
+train = ["lightgbm>=4.5", "torch>=2.5", "onnx>=1.17", "onnxscript>=0.1"]
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
 
 [project.scripts]
 floodalley = "floodalley.cli:main"
@@ -80,7 +93,8 @@ mypy_path = "src"
 
 [[tool.mypy.overrides]]
 # untyped third-party scientific stack; our own code stays strict
-module = ["s3fs.*", "cfgrib.*", "icechunk.*", "zarr.*", "eccodes.*", "fsspec.*"]
+module = ["s3fs.*", "cfgrib.*", "icechunk.*", "zarr.*", "eccodes.*", "fsspec.*", "onnxruntime.*",
+          "lightgbm.*", "onnx.*", "mlflow.onnx"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

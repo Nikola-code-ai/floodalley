@@ -29,6 +29,39 @@ def continuous(y_true: pd.Series, y_pred: pd.Series) -> dict[str, float]:
     }
 
 
+def nse_kge(y_true: pd.Series, y_pred: pd.Series) -> dict[str, float]:
+    """Nash-Sutcliffe and Kling-Gupta efficiency for ONE site (pooling sites inflates
+    NSE: between-site variance makes any per-site-mean predictor look skilful)."""
+    m = y_true.notna() & y_pred.notna()
+    t, p = y_true[m].to_numpy(dtype=float), y_pred[m].to_numpy(dtype=float)
+    if len(t) < 10 or t.std() == 0:
+        return {"nse": math.nan, "kge": math.nan}
+    nse = 1.0 - float(((p - t) ** 2).sum() / ((t - t.mean()) ** 2).sum())
+    r = float(pd.Series(t).corr(pd.Series(p)))
+    alpha = float(p.std() / t.std())
+    beta = float(p.mean() / t.mean()) if t.mean() != 0 else math.nan
+    kge = 1.0 - math.sqrt((r - 1) ** 2 + (alpha - 1) ** 2 + (beta - 1) ** 2)
+    return {"nse": nse, "kge": kge}
+
+
+def calibration(prob: pd.Series, observed: pd.Series, bins: int = 10) -> pd.DataFrame:
+    """Reliability table: mean forecast probability vs observed frequency per bin."""
+    m = prob.notna() & observed.notna()
+    df = pd.DataFrame({"p": prob[m].astype(float), "o": observed[m].astype(float)})
+    df["bin"] = pd.cut(df.p, [i / bins for i in range(bins + 1)], include_lowest=True)
+    table = df.groupby("bin", observed=False).agg(
+        mean_prob=("p", "mean"), observed_freq=("o", "mean"), n=("o", "size")
+    )
+    return table.reset_index().assign(bin=lambda t: t["bin"].astype(str))
+
+
+def brier(prob: pd.Series, observed: pd.Series) -> float:
+    m = prob.notna() & observed.notna()
+    if not m.any():
+        return math.nan
+    return float(((prob[m].astype(float) - observed[m].astype(float)) ** 2).mean())
+
+
 def _alarm_runs(alarm: pd.Series[bool], ts: pd.Series) -> list[tuple[pd.Timestamp, pd.Timestamp]]:
     runs: list[tuple[pd.Timestamp, pd.Timestamp]] = []
     start: pd.Timestamp | None = None

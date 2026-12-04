@@ -23,19 +23,38 @@ phases:
 
 # Phase A gauges (USGS site -> NWS LID; stages in ft from NWPS flood.categories).
 # null = NWPS returns -9999 (category not defined) -> use percentile thresholds instead.
+# lat/lon/drainage_mi2 from the USGS monitoring-locations API (2026-12-03). San Marcos
+# Springs shares 08170500's published point; it is nudged ~400 m toward Spring Lake so
+# map markers don't stack. upstream = nearest gauged sites draining INTO this one
+# (river-network order, consistent with drainage areas) — feeds upstream-gauge features.
 gauges:
-  - {site: "08170800", lid: BAPT2, river: Blanco,       name: "Blanco Rv at Crabapple Rd nr Blanco", action: 4,    flood: 7}
-  - {site: "08170860", lid: null,  river: Blanco,       name: "Blanco Rv at Blanco",                 action: null, flood: null}
-  - {site: "08170890", lid: LBFT2, river: Little Blanco, name: "Little Blanco Rv at FM 32",          action: 8,    flood: 12}
-  - {site: "08170905", lid: null,  river: Blanco,       name: "Blanco Rv at Valley View Rd",         action: null, flood: null}
-  - {site: "08170950", lid: BFST2, river: Blanco,       name: "Blanco Rv at Fischer Store Rd",       action: 12,   flood: 17}
-  - {site: "08171000", lid: WMBT2, river: Blanco,       name: "Blanco Rv at Wimberley",              action: 10,   flood: 13}
-  - {site: "08171290", lid: HFXT2, river: Blanco,       name: "Blanco Rv at Halifax Rch nr Kyle",    action: null, flood: null}
-  - {site: "08171300", lid: KYET2, river: Blanco,       name: "Blanco Rv nr Kyle",                   action: null, flood: null}
-  - {site: "08171350", lid: BSMT2, river: Blanco,       name: "Blanco Rv at San Marcos",             action: 13,   flood: 18}
-  - {site: "08170000", lid: null,  river: San Marcos,   name: "San Marcos Springs",                  action: null, flood: null}
-  - {site: "08170500", lid: SRUT2, river: San Marcos,   name: "San Marcos Rv at San Marcos",         action: null, flood: null}
-  - {site: "08171400", lid: SMRT2, river: San Marcos,   name: "San Marcos Rv nr Martindale",         action: null, flood: null}
-  - {site: "08172000", lid: LLGT2, river: San Marcos,   name: "San Marcos Rv at Luling",             action: 11,   flood: 20}
-  - {site: "08172400", lid: LCPT2, river: Plum Ck,      name: "Plum Ck at Lockhart",                 action: 12,   flood: 14}
-  - {site: "08173000", lid: LULT2, river: Plum Ck,      name: "Plum Ck nr Luling",                   action: 20,   flood: 23}
+  - {site: "08170800", lid: BAPT2, river: Blanco,       name: "Blanco Rv at Crabapple Rd nr Blanco", action: 4,    flood: 7,
+     lat: 30.10258, lon: -98.51067, drainage_mi2: 53.3,  upstream: []}
+  - {site: "08170860", lid: null,  river: Blanco,       name: "Blanco Rv at Blanco",                 action: null, flood: null,
+     lat: 30.09278, lon: -98.42315, drainage_mi2: null,  upstream: ["08170800"]}
+  - {site: "08170890", lid: LBFT2, river: Little Blanco, name: "Little Blanco Rv at FM 32",          action: 8,    flood: 12,
+     lat: 30.02081, lon: -98.33056, drainage_mi2: 50.2,  upstream: []}
+  - {site: "08170905", lid: null,  river: Blanco,       name: "Blanco Rv at Valley View Rd",         action: null, flood: null,
+     lat: 30.0368,  lon: -98.2229,  drainage_mi2: 256.0, upstream: ["08170860", "08170890"]}
+  - {site: "08170950", lid: BFST2, river: Blanco,       name: "Blanco Rv at Fischer Store Rd",       action: 12,   flood: 17,
+     lat: 30.00058, lon: -98.20036, drainage_mi2: 269.0, upstream: ["08170905"]}
+  - {site: "08171000", lid: WMBT2, river: Blanco,       name: "Blanco Rv at Wimberley",              action: 10,   flood: 13,
+     lat: 29.99438, lon: -98.08893, drainage_mi2: 355.0, upstream: ["08170950"]}
+  - {site: "08171290", lid: HFXT2, river: Blanco,       name: "Blanco Rv at Halifax Rch nr Kyle",    action: null, flood: null,
+     lat: 30.00556, lon: -97.9525,  drainage_mi2: 391.0, upstream: ["08171000"]}
+  - {site: "08171300", lid: KYET2, river: Blanco,       name: "Blanco Rv nr Kyle",                   action: null, flood: null,
+     lat: 29.97938, lon: -97.91003, drainage_mi2: 412.0, upstream: ["08171290"]}
+  - {site: "08171350", lid: BSMT2, river: Blanco,       name: "Blanco Rv at San Marcos",             action: 13,   flood: 18,
+     lat: 29.87951, lon: -97.91075, drainage_mi2: 436.0, upstream: ["08171300"]}
+  - {site: "08170000", lid: null,  river: San Marcos,   name: "San Marcos Springs",                  action: null, flood: null,
+     lat: 29.89311, lon: -97.93117, drainage_mi2: null,  upstream: []}
+  - {site: "08170500", lid: SRUT2, river: San Marcos,   name: "San Marcos Rv at San Marcos",         action: null, flood: null,
+     lat: 29.88911, lon: -97.93417, drainage_mi2: 48.9,  upstream: ["08170000"]}
+  - {site: "08171400", lid: SMRT2, river: San Marcos,   name: "San Marcos Rv nr Martindale",         action: null, flood: null,
+     lat: 29.83229, lon: -97.84238, drainage_mi2: 547.0, upstream: ["08170500", "08171350"]}
+  - {site: "08172000", lid: LLGT2, river: San Marcos,   name: "San Marcos Rv at Luling",             action: 11,   flood: 20,
+     lat: 29.66634, lon: -97.65086, drainage_mi2: 838.0, upstream: ["08171400"]}
+  - {site: "08172400", lid: LCPT2, river: Plum Ck,      name: "Plum Ck at Lockhart",                 action: 12,   flood: 14,
+     lat: 29.923,   lon: -97.67919, drainage_mi2: 112.0, upstream: []}
+  - {site: "08173000", lid: LULT2, river: Plum Ck,      name: "Plum Ck nr Luling",                   action: 20,   flood: 23,
+     lat: 29.69944, lon: -97.60333, drainage_mi2: 309.0, upstream: ["08172400"]}

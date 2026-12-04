@@ -1,6 +1,6 @@
 """floodalley CLI — the front door for all repeatable operations.
 
-Still to come: `train` (M4/M5), `evaluate` (M4).
+Model training: `floodalley train`; scoring: `floodalley eval run`.
 """
 
 from __future__ import annotations
@@ -174,17 +174,104 @@ def eval_events() -> None:
 
 @eval_app.command("run")
 def eval_run(
-    model: Annotated[str, typer.Argument(help="persistence | rate_of_rise")],
+    model: Annotated[str, typer.Argument(help="persistence | rate_of_rise | nowcast")],
 ) -> None:
-    """Score a model with the shared harness; results go to MLflow."""
+    """Score a baseline or the exported nowcast model on the held-out test years (MLflow)."""
     from floodalley.eval import baselines, harness
+    from floodalley.models import dataset
+    from floodalley.models import features as F
 
-    settings, _ = _ctx()
-    if model not in baselines.MODELS:
+    settings, aoi = _ctx()
+    if model == "nowcast":
+        from floodalley.models.runtime import OnnxNowcaster
+
+        nc = OnnxNowcaster(settings.model_dir)
+        predictor, stats = harness.quantile_predictor(nc, nc.stats), nc.stats
+    elif model in baselines.MODELS:
+        years = [
+            y for y in dataset.available_years(settings) if y not in F.TEST_YEARS | F.VAL_YEARS
+        ]
+        stats = dataset.training_site_stats(settings, aoi, years)
+        predictor = harness.baseline_predictor(model)
+    else:
         raise typer.BadParameter(f"unknown model: {model}")
-    results = harness.evaluate(settings, model)
+    results = harness.evaluate(settings, aoi, model, predictor, stats)
     for key, value in sorted(results.items()):
         typer.echo(f"{key:>24}: {value:.3f}")
+
+
+@cli.command()
+def train(
+    config: Annotated[Path, typer.Option(help="Training config YAML")] = Path("configs/train.yaml"),
+) -> None:
+    """Train + evaluate the model ladder (LightGBM, LSTM -> ONNX); register in MLflow."""
+    from floodalley.training import train as train_mod
+
+    settings, aoi = _ctx()
+    summary = train_mod.run(settings, aoi, config)
+    typer.echo(train_mod.summary_table(summary))
+    typer.echo(f"model version: {summary['version']}")
+
+
+online_app = typer.Typer(no_args_is_help=True, help="Online feature path (CronJob target).")
+replay_app = typer.Typer(no_args_is_help=True, help="Historical replay bundles for the map.")
+assistant_app = typer.Typer(no_args_is_help=True, help="'Ask the river' assistant.")
+cli.add_typer(online_app, name="online")
+cli.add_typer(replay_app, name="replay")
+cli.add_typer(assistant_app, name="assistant")
+
+
+@online_app.command("refresh")
+def online_refresh() -> None:
+    """Live gauges + radar -> model inputs in Postgres (cadence: 10 min)."""
+    from floodalley.serving import online
+
+    settings, aoi = _ctx()
+    typer.echo(online.refresh(settings, aoi))
+
+
+@replay_app.command("build")
+def replay_build() -> None:
+    """Write replay bundles (observed + replayed forecasts + radar) to web/public/replay."""
+    from floodalley.serving import replay
+
+    settings, aoi = _ctx()
+    for path in replay.build_all(settings, aoi):
+        typer.echo(f"wrote {path} ({path.stat().st_size / 1024:.0f} KB)")
+
+
+@assistant_app.command("ask")
+def assistant_ask(
+    question: str, offline: Annotated[bool, typer.Option(help="Skip the LLM")] = False
+) -> None:
+    """Ask a question against live data (needs the local stack)."""
+    from floodalley.assistant.agent import answer
+    from floodalley.serving.service import GaugeService
+
+    settings, aoi = _ctx()
+    a = answer(question, settings, aoi, GaugeService(settings, aoi), force_offline=offline)
+    typer.echo(f"[{a.mode}] {a.text}")
+    for i, c in enumerate(a.citations, 1):
+        typer.echo(f"  [{i}] {c['title']} — {c['url']} ({c['as_of']})")
+    for t in a.data_timestamps:
+        typer.echo(f"  data: {t}")
+
+
+@assistant_app.command("eval")
+def assistant_eval() -> None:
+    """Golden question set (eval/assistant_golden.yaml): grounding, citations, guardrails."""
+    from floodalley.assistant import golden
+
+    settings, aoi = _ctx()
+    results = golden.run(settings, aoi)
+    for r in results:
+        typer.echo(
+            f"{'PASS' if r.passed else 'FAIL'} {r.qid}" + (f"  {r.failures}" if r.failures else "")
+        )
+    passed = sum(r.passed for r in results)
+    typer.echo(f"{passed}/{len(results)} passed")
+    if passed < len(results):
+        raise typer.Exit(code=1)
 
 
 @cli.command()

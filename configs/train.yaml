@@ -1,0 +1,16 @@
+# `floodalley train --config configs/train.yaml` — the whole M5 model ladder, reproducibly.
+# Split is fixed in code (models/features.py): test years 2015 + 2025, validation 2021,
+# everything else trains. Changing it there changes every model's numbers at once.
+
+seed: 0
+threads: 2          # CPU threads for torch + LightGBM; keep low on the laptop
+lgbm:
+  enabled: true
+  rounds: 400       # early stopping on the validation year usually stops far sooner
+lstm:
+  hidden: 48
+  epochs: 30        # ~20 s each on 2 CPU threads; early stopping (patience 5) on val pinball loss
+  batch: 1024
+  lr: 0.002
+output_dir: models/nowcast   # nowcast.onnx + model_meta.json (small; committed so the demo runs without training)
+registered_model: floodalley-nowcast
